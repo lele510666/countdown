@@ -1080,6 +1080,21 @@ let manualHolidays = {};
 let onlineLoaded = false;
 
   let activeIndex = 0;
+  const elapsedTargets = new Set();
+  function saveActiveTarget() {
+  if (!targets[activeIndex]) return;
+  localStorage.setItem("countdown_active_target", targets[activeIndex].date.toISOString());
+}
+
+function loadActiveTarget() {
+  const saved = localStorage.getItem("countdown_active_target");
+  if (!saved) return;
+
+  const index = targets.findIndex(item => item.date.toISOString() === saved);
+  if (index >= 0) {
+    activeIndex = index;
+  }
+}
   let editingIndex = null;
   let selectedDifficultyDateKey = null;
   let selectedDifficultyDateInfo = null;
@@ -1299,7 +1314,22 @@ function formatProgressPercent(percent) {
 
     return { over: false, days, hours, minutes, seconds };
   }
+function elapsedParts(targetDate) {
+  let diff = new Date() - targetDate;
 
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  diff %= 1000 * 60 * 60 * 24;
+
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  diff %= 1000 * 60 * 60;
+
+  const minutes = Math.floor(diff / (1000 * 60));
+  diff %= 1000 * 60;
+
+  const seconds = Math.floor(diff / 1000);
+
+  return { days, hours, minutes, seconds };
+}
   function renderTabs() {
     tabs.innerHTML = "";
 
@@ -1308,12 +1338,13 @@ function formatProgressPercent(percent) {
       btn.className = "tab" + (index === activeIndex ? " active" : "");
       btn.textContent = item.name;
 
-      btn.addEventListener("click", () => {
-        activeIndex = index;
-        visibleYear = item.date.getFullYear();
-        visibleMonth = item.date.getMonth();
-        renderAll();
-      });
+btn.addEventListener("click", () => {
+  activeIndex = index;
+  saveActiveTarget();
+  visibleYear = item.date.getFullYear();
+  visibleMonth = item.date.getMonth();
+  renderAll();
+});
 
       tabs.appendChild(btn);
     });
@@ -1338,17 +1369,23 @@ function formatProgressPercent(percent) {
     if (activeIndex < 0 || activeIndex >= targets.length) {
       activeIndex = 0;
     }
+const target = targets[activeIndex];
+const left = diffParts(target.date);
 
-    const target = targets[activeIndex];
-    const left = diffParts(target.date);
+const targetKey = target.date.toISOString();
+const showElapsed = left.over && elapsedTargets.has(targetKey);
+const displayTime = showElapsed ? elapsedParts(target.date) : left;
 
-    countTitle.textContent = left.over ? "已经到点了！" : `距离「${target.name}」还有`;
+countTitle.textContent = showElapsed
+  ? `「${target.name}」已经过去`
+  : left.over
+    ? "已经到点了！"
+    : `距离「${target.name}」还有`;
 
-    daysEl.textContent = left.days;
-    hoursEl.textContent = left.hours;
-    minutesEl.textContent = left.minutes;
-    secondsEl.textContent = left.seconds;
-
+daysEl.textContent = displayTime.days;
+hoursEl.textContent = displayTime.hours;
+minutesEl.textContent = displayTime.minutes;
+secondsEl.textContent = displayTime.seconds;
     quote.textContent = target.quote;
 
     const now = new Date();
@@ -1419,13 +1456,38 @@ progressText.textContent = formatProgressPercent(percent);
       info.appendChild(holidayLine);
 
       const right = document.createElement("div");
+const status = document.createElement("div");
+status.className = "status-pill";
 
-      const status = document.createElement("div");
-      status.className = "status-pill";
-      status.textContent = left.over
-        ? "已结束"
-        : `${left.days}天 ${left.hours}小时 ${left.minutes}分 ${left.seconds}秒`;
+if (left.over) {
+  const key = item.date.toISOString();
+  const showElapsed = elapsedTargets.has(key);
 
+  if (showElapsed) {
+    const past = elapsedParts(item.date);
+    status.textContent =
+      `已过去 ${past.days}天 ${past.hours}小时 ${past.minutes}分 ${past.seconds}秒`;
+  } else {
+    status.textContent = "已结束";
+  }
+
+  status.style.cursor = "pointer";
+
+  status.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    if (elapsedTargets.has(key)) {
+      elapsedTargets.delete(key);
+    } else {
+      elapsedTargets.add(key);
+    }
+
+    renderAll();
+  });
+} else {
+  status.textContent =
+    `${left.days}天 ${left.hours}小时 ${left.minutes}分 ${left.seconds}秒`;
+}
       const actionRow = document.createElement("div");
       actionRow.className = "action-row";
 
@@ -1454,12 +1516,13 @@ progressText.textContent = formatProgressPercent(percent);
       row.appendChild(info);
       row.appendChild(right);
 
-      row.addEventListener("click", () => {
-        activeIndex = index;
-        visibleYear = item.date.getFullYear();
-        visibleMonth = item.date.getMonth();
-        renderAll();
-      });
+row.addEventListener("click", () => {
+  activeIndex = index;
+  saveActiveTarget();
+  visibleYear = item.date.getFullYear();
+  visibleMonth = item.date.getMonth();
+  renderAll();
+});
 
       milestones.appendChild(row);
     });
@@ -1865,7 +1928,7 @@ function applyOnlineData(data) {
     visibleYear = targets[0].date.getFullYear();
     visibleMonth = targets[0].date.getMonth();
   }
-
+loadActiveTarget();
   renderAll();
 }
 
@@ -1895,7 +1958,7 @@ async function loadOnlineData() {
 
 async function saveOnlineData() {
   if (!onlineLoaded) return;
-
+if (location.hostname === "127.0.0.1" || location.hostname === "localhost") return;
   const data = {
     meta: {
       version: onlineDataVersion,
