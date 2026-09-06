@@ -182,6 +182,10 @@ body.booting .floating {
   cursor: pointer;
   user-select: none;
 }
+#confidenceText {
+  cursor: pointer;
+  user-select: none;
+}
   .progress {
     height: 16px;
     border-radius: 999px;
@@ -196,7 +200,265 @@ body.booting .floating {
     background: linear-gradient(90deg, #7c6cff, #ff80ba, #ffd36e);
     transition: width .4s ease;
   }
+.confidence-box {
+  margin: 0 0 26px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: rgba(255,255,255,.62);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
+}
 
+.confidence-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+  opacity: .82;
+}
+
+.confidence-head strong {
+  font-size: 17px;
+  color: #473f64;
+}
+
+.confidence-track {
+  position: relative;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #e84a5f 0%,
+    #ffd36e 50%,
+    #45b96e 100%
+  );
+  box-shadow: inset 0 2px 5px rgba(43,35,64,.16);
+}
+
+.confidence-marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  border: 0;
+  box-shadow: 0 4px 12px rgba(43,35,64,.25);
+  transform: translate(-50%, -50%);
+  transition: left .35s ease;
+}
+.confidence-box {
+  cursor: pointer;
+}
+
+.confidence-modal {
+  width: min(760px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.confidence-event-modal {
+  width: min(620px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.confidence-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.confidence-summary-card {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(124,108,255,.08);
+  display: grid;
+  gap: 5px;
+}
+
+.confidence-summary-card span {
+  font-size: 13px;
+  opacity: .6;
+  font-weight: 800;
+}
+
+.confidence-summary-card strong {
+  font-size: 24px;
+}
+
+.confidence-detail-track {
+  padding: 8px 3px 22px;
+}
+
+.confidence-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  margin-bottom: 14px;
+}
+
+.confidence-history-head h3 {
+  margin: 0;
+}
+
+.confidence-history {
+  display: grid;
+  gap: 10px;
+}
+
+.confidence-empty {
+  padding: 22px;
+  text-align: center;
+  border-radius: 18px;
+  background: rgba(90,75,130,.06);
+  opacity: .6;
+}
+
+.confidence-event-card {
+  padding: 14px 15px;
+  border-radius: 18px;
+  background: rgba(255,255,255,.72);
+  box-shadow:
+    inset 0 0 0 1px rgba(80,70,120,.08);
+}
+
+.confidence-event-card.paused {
+  opacity: .48;
+}
+
+.confidence-event-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.confidence-event-tag {
+  display: inline-flex;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.confidence-event-tag.good {
+  background: rgba(69,185,110,.16);
+  color: #17864a;
+}
+
+.confidence-event-tag.neutral {
+  background: rgba(90,75,130,.1);
+  color: #655d7e;
+}
+
+.confidence-event-tag.bad {
+  background: rgba(232,74,95,.14);
+  color: #c7384d;
+}
+
+.confidence-event-date {
+  font-size: 12px;
+  opacity: .55;
+}
+
+.confidence-event-text {
+  margin-top: 10px;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.confidence-event-meta {
+  margin-top: 7px;
+  font-size: 12px;
+  opacity: .58;
+}
+
+.confidence-event-change {
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.confidence-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.confidence-preview {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(124,108,255,.07);
+  line-height: 1.7;
+}
+
+.confidence-preview-title {
+  font-weight: 950;
+  margin-bottom: 5px;
+}
+
+.confidence-preview-formula {
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.confidence-preview-change,
+#confidencePreviewFinal {
+  margin-top: 5px;
+  font-size: 18px;
+  font-weight: 950;
+}
+.confidence-field-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.confidence-field-hint {
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.confidence-hint-positive {
+  color: #17864a;
+}
+
+.confidence-hint-negative {
+  color: #c7384d;
+}
+
+.confidence-hint-warning {
+  color: #b78316;
+}
+
+.confidence-hint-neutral {
+  color: #655d7e;
+}
+.confidence-positive {
+  color: #17864a;
+}
+
+.confidence-negative {
+  color: #c7384d;
+}
+
+.confidence-neutral-value {
+  color: #655d7e;
+}
   .calendar-box {
     display: grid;
     grid-template-columns: minmax(520px, 1fr) minmax(520px, 1fr);
@@ -475,15 +737,35 @@ body.booting .floating {
   .custom {
     margin-top: 18px;
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+grid-template-columns: 1fr 1fr 150px auto;
     gap: 10px;
   }
+  .add-project-row {
+  margin-top: 18px;
+}
 
-  input, button, select {
-    font-family: inherit;
-  }
+.add-project-main-btn {
+  width: 100%;
+  min-height: 48px;
+}
+.confidence-switch {
+  display: flex !important;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
 
-  input, select {
+.confidence-switch input {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  box-shadow: none;
+}
+input, button, select, textarea {
+  font-family: inherit;
+}
+
+input, select, textarea {
     border: 0;
     outline: 0;
     padding: 13px;
@@ -491,7 +773,10 @@ body.booting .floating {
     background: rgba(255,255,255,.82);
     box-shadow: inset 0 0 0 1px rgba(80,70,120,.12);
   }
-
+textarea {
+  resize: vertical;
+  min-height: 86px;
+}
   .add-btn {
     border: 0;
     border-radius: 16px;
@@ -773,7 +1058,16 @@ body.booting .floating {
           <div class="progress-bar" id="progressBar"></div>
         </div>
       </div>
+<div class="confidence-box" id="confidenceBox">
+  <div class="confidence-head">
+    <span>目标可信度</span>
+    <strong id="confidenceText">50.00%</strong>
+  </div>
 
+  <div class="confidence-track">
+    <div class="confidence-marker" id="confidenceMarker"></div>
+  </div>
+</div>
       <div class="calendar-box">
         <div class="calendar-panel">
           <div class="calendar-toolbar">
@@ -789,11 +1083,14 @@ body.booting .floating {
           <h3 class="side-title">日期项目</h3>
           <div class="milestone-list" id="milestones"></div>
 
-          <div class="custom">
-            <input id="customName" placeholder="自定义名字" />
-            <input id="customDate" type="datetime-local" />
-            <button class="add-btn" id="addBtn">添加</button>
-          </div>
+          <div class="add-project-row">
+  <button
+    class="add-btn add-project-main-btn"
+    id="openAddProjectBtn"
+  >
+    ＋ 添加项目
+  </button>
+</div>
         </div>
       </div>
 
@@ -849,13 +1146,363 @@ body.booting .floating {
           <input id="editQuote" type="text" />
         </label>
       </div>
+<label>
+  初始可信度（0 - 100）
+  <input
+    id="editInitialConfidence"
+    type="number"
+    min="0"
+    max="100"
+    step="1"
+  />
+</label>
 
+<label class="confidence-switch">
+  <span>启用可信度</span>
+  <input id="editConfidenceEnabled" type="checkbox" checked />
+</label>
       <div class="modal-actions">
         <button class="ghost-btn" id="cancelEditBtn">取消</button>
         <button class="primary-btn" id="saveEditBtn">保存</button>
       </div>
     </div>
   </div>
+<div class="modal-mask" id="addProjectModal">
+  <div class="modal">
+    <h2>添加倒计时项目</h2>
+
+    <div class="form-grid">
+      <label>
+        名字
+        <input id="addName" type="text" />
+      </label>
+
+      <label>
+        目标日期时间
+        <input id="addDate" type="datetime-local" />
+      </label>
+
+      <label>
+        开始日期
+        <input id="addStart" type="datetime-local" />
+      </label>
+
+      <label>
+        鼓励文字
+        <input
+          id="addQuote"
+          type="text"
+          placeholder="这是你自己加的新目标。"
+        />
+      </label>
+
+      <label>
+        初始可信度（0 - 100）
+        <input
+          id="addInitialConfidence"
+          type="number"
+          min="0"
+          max="100"
+          step="1"
+          value="50"
+        />
+      </label>
+
+      <label class="confidence-switch">
+        <span>启用可信度</span>
+        <input
+          id="addConfidenceEnabled"
+          type="checkbox"
+          checked
+        />
+      </label>
+    </div>
+
+    <div class="modal-actions">
+      <button
+        class="ghost-btn"
+        id="cancelAddProjectBtn"
+      >
+        取消
+      </button>
+
+      <button
+        class="primary-btn"
+        id="saveAddProjectBtn"
+      >
+        添加项目
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="confidenceModal">
+  <div class="modal confidence-modal">
+
+    <h2 id="confidenceModalTitle">
+      可信度详情
+    </h2>
+
+    <div class="confidence-summary">
+
+      <div class="confidence-summary-card">
+        <span>初始可信度</span>
+        <strong id="confidenceInitialText">
+          50.00%
+        </strong>
+      </div>
+
+      <div class="confidence-summary-card">
+        <span>当前可信度</span>
+        <strong id="confidenceCurrentText">
+          50.00%
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="confidence-detail-track">
+      <div class="confidence-track">
+        <div
+          class="confidence-marker"
+          id="confidenceModalMarker"
+        ></div>
+      </div>
+    </div>
+
+    <div class="confidence-history-head">
+
+      <h3>消息记录</h3>
+
+      <button
+        class="primary-btn"
+        id="addConfidenceEventBtn"
+      >
+        ＋ 添加消息
+      </button>
+
+    </div>
+
+    <div
+      class="confidence-history"
+      id="confidenceHistory"
+    ></div>
+
+    <div class="modal-actions">
+      <button
+        class="ghost-btn"
+        id="closeConfidenceBtn"
+      >
+        关闭
+      </button>
+    </div>
+
+  </div>
+</div>
+<div class="modal-mask" id="confidenceEventModal">
+  <div class="modal confidence-event-modal">
+
+    <h2 id="confidenceEventTitle">
+      添加可信度消息
+    </h2>
+
+    <div class="form-grid">
+
+      <label>
+        消息内容
+
+        <textarea
+          id="confidenceEventText"
+          placeholder=" "
+        ></textarea>
+      </label>
+
+      <label>
+        消息时间
+
+        <input
+          id="confidenceEventDate"
+          type="datetime-local"
+        />
+      </label>
+
+      <label>
+        方向
+
+        <select id="confidenceEventDirection">
+
+          <option value="good">
+            有利
+          </option>
+
+          <option value="neutral">
+            中性
+          </option>
+
+          <option value="bad">
+            不利
+          </option>
+
+        </select>
+      </label>
+
+      <div
+        class="form-grid"
+        id="confidenceEffectFields"
+      >
+
+<label>
+  <span class="confidence-field-title">
+    <span>强度</span>
+    <strong
+      id="confidenceStrengthHint"
+      class="confidence-field-hint"
+    >
+      +6%
+    </strong>
+  </span>
+
+  <select id="confidenceEventStrength">
+
+            <option value="light">
+              轻微
+            </option>
+
+            <option value="medium" selected>
+              中等
+            </option>
+
+            <option value="major">
+              重大
+            </option>
+
+            <option value="decisive">
+              决定性
+            </option>
+
+            <option value="custom">
+              自定义
+            </option>
+
+          </select>
+        </label>
+
+        <label
+          id="confidenceCustomWrap"
+          style="display:none"
+        >
+          自定义基础影响值
+
+          <input
+            id="confidenceEventCustomStrength"
+            type="number"
+            min="0"
+            step="0.1"
+            value="10"
+          />
+        </label>
+
+        <label>
+          <span class="confidence-field-title">
+            <span>可靠性</span>
+            <strong
+              id="confidenceReliabilityHint"
+              class="confidence-field-hint"
+            >
+              ×1.00
+            </strong>
+          </span>
+
+          <select id="confidenceEventReliability">
+
+            <option value="rumor">
+              传闻
+            </option>
+
+            <option value="confirmed" selected>
+              确定
+            </option>
+
+          </select>
+        </label>
+
+        <label>
+          <span class="confidence-field-title">
+            <span>直接性</span>
+            <strong
+              id="confidenceDirectnessHint"
+              class="confidence-field-hint"
+            >
+              ×1.00
+            </strong>
+          </span>
+
+          <select id="confidenceEventDirectness">
+
+            <option value="indirect">
+              间接影响
+            </option>
+
+            <option value="direct" selected>
+              直接影响
+            </option>
+
+          </select>
+        </label>
+
+      </div>
+
+    </div>
+
+    <div
+      class="confidence-preview"
+      id="confidencePreview"
+    >
+
+      <div class="confidence-preview-title">
+        预计计算结果
+      </div>
+
+      <div
+        class="confidence-preview-formula"
+        id="confidencePreviewFormula"
+      ></div>
+
+      <div
+        class="confidence-preview-change"
+        id="confidencePreviewChange"
+      ></div>
+
+      <div
+        id="confidencePreviewRange"
+      ></div>
+
+      <div
+        id="confidencePreviewFinal"
+      ></div>
+
+    </div>
+
+    <div class="modal-actions">
+
+      <button
+        class="ghost-btn"
+        id="cancelConfidenceEventBtn"
+      >
+        取消
+      </button>
+
+      <button
+        class="primary-btn"
+        id="saveConfidenceEventBtn"
+      >
+        确认添加
+      </button>
+
+    </div>
+
+  </div>
+</div>
 
   <div class="modal-mask" id="monthModal">
     <div class="modal">
@@ -1073,7 +1720,162 @@ const initialOnlineData = {
     { key: "S", label: "S" },
     { key: "SPLUS", label: "S+" }
   ];
+// ===== 可信度系统：可调参数 =====
 
+// 总体敏感度：越大，每条消息造成的可信度变化越大
+const CONFIDENCE_SENSITIVITY = 0.85;
+
+// 边界阻力：越大，越接近 0% / 100% 时越难继续向极端移动
+const CONFIDENCE_EDGE_POWER = 1.15;
+
+// 四档强度的基础影响值
+const CONFIDENCE_STRENGTH = {
+  light: 2,       // 轻微
+  medium: 6,      // 中等
+  major: 14,      // 重大
+  decisive: 35    // 决定性
+};
+
+// 可靠性系数
+const CONFIDENCE_RELIABILITY = {
+  rumor: 0.55,       // 传闻
+  confirmed: 1.00    // 确定
+};
+
+// 直接性系数
+const CONFIDENCE_DIRECTNESS = {
+  indirect: 0.65,    // 间接影响
+  direct: 1.00       // 直接影响
+};
+function clampConfidence(value) {
+  return Math.max(0, Math.min(100, value));
+}
+// ===== 根据可信度位置计算与渐变条一致的颜色 =====
+
+function mixConfidenceColor(a, b, t) {
+  const r = Math.round(
+    a[0] + (b[0] - a[0]) * t
+  );
+
+  const g = Math.round(
+    a[1] + (b[1] - a[1]) * t
+  );
+
+  const bValue = Math.round(
+    a[2] + (b[2] - a[2]) * t
+  );
+
+  return `rgb(${r}, ${g}, ${bValue})`;
+}
+
+function getConfidenceColor(value) {
+  const v = clampConfidence(
+    Number(value) || 0
+  );
+
+  const red = [232, 74, 95];
+  const yellow = [255, 211, 110];
+  const green = [69, 185, 110];
+
+  if (v <= 50) {
+    return mixConfidenceColor(
+      red,
+      yellow,
+      v / 50
+    );
+  }
+
+  return mixConfidenceColor(
+    yellow,
+    green,
+    (v - 50) / 50
+  );
+}
+function makeTargetId() {
+  if (crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return "target_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+}
+/*
+function normalizeTarget(item, index = 0) {
+  const initial = Number(item.initialConfidence);
+
+  return {
+    id: item.id || `legacy_${new Date(item.date).getTime()}_${index}`,
+    name: item.name,
+    date: new Date(item.date),
+    start: new Date(item.start),
+    quote: item.quote || "继续坚持。",
+
+    // 老项目没有这些字段时，自动补齐
+    confidenceEnabled: item.confidenceEnabled !== false,
+    initialConfidence: Number.isFinite(initial)
+      ? clampConfidence(initial)
+      : 50,
+
+    confidenceEvents: Array.isArray(item.confidenceEvents)
+      ? item.confidenceEvents
+      : []
+  };
+}
+
+function getConfidence(item) {
+  let value = clampConfidence(Number(item.initialConfidence ?? 50));
+
+  const events = Array.isArray(item.confidenceEvents)
+    ? item.confidenceEvents
+    : [];
+
+  events.forEach(event => {
+    // 暂停计入的消息直接跳过
+    if (event.enabled === false) return;
+
+    // 中性消息只记录，不改变可信度
+    if (event.direction === "neutral") return;
+
+    let base;
+
+    if (event.strength === "custom") {
+      base = Math.max(0, Number(event.customStrength) || 0);
+    } else {
+      base = CONFIDENCE_STRENGTH[event.strength] || 0;
+    }
+
+    const reliability =
+      CONFIDENCE_RELIABILITY[event.reliability] ?? 1;
+
+    const directness =
+      CONFIDENCE_DIRECTNESS[event.directness] ?? 1;
+
+    const direction =
+      event.direction === "good" ? 1 : -1;
+
+    const edge =
+      direction > 0
+        ? Math.pow(
+            (100 - value) / 50,
+            CONFIDENCE_EDGE_POWER
+          )
+        : Math.pow(
+            value / 50,
+            CONFIDENCE_EDGE_POWER
+          );
+
+    const change =
+      base *
+      reliability *
+      directness *
+      CONFIDENCE_SENSITIVITY *
+      edge *
+      direction;
+
+    value = clampConfidence(value + change);
+  });
+
+  return value;
+}*/
 let targets = defaultTargets;
 let difficulties = {};
 let manualHolidays = {};
@@ -1086,6 +1888,331 @@ let onlineLoaded = false;
   localStorage.setItem("countdown_active_target", targets[activeIndex].date.toISOString());
 }
 
+// ===== 可信度系统：显示文字 =====
+
+const CONFIDENCE_DIRECTION_LABELS = {
+  good: "有利",
+  neutral: "中性",
+  bad: "不利"
+};
+
+const CONFIDENCE_STRENGTH_LABELS = {
+  light: "轻微",
+  medium: "中等",
+  major: "重大",
+  decisive: "决定性",
+  custom: "自定义"
+};
+
+const CONFIDENCE_RELIABILITY_LABELS = {
+  rumor: "传闻",
+  confirmed: "确定"
+};
+
+const CONFIDENCE_DIRECTNESS_LABELS = {
+  indirect: "间接影响",
+  direct: "直接影响"
+};
+
+function makeConfidenceEventId() {
+  if (crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return "confidence_" +
+    Date.now() +
+    "_" +
+    Math.random().toString(36).slice(2);
+}
+
+function normalizeConfidenceEvent(event, index = 0) {
+  const rawDate =
+    event.date ||
+    event.createdAt ||
+    new Date().toISOString();
+
+  const dateObject = new Date(rawDate);
+
+  const date = Number.isNaN(dateObject.getTime())
+    ? new Date().toISOString()
+    : dateObject.toISOString();
+
+  const direction = ["good", "neutral", "bad"].includes(event.direction)
+    ? event.direction
+    : "neutral";
+
+  const strength = [
+    "light",
+    "medium",
+    "major",
+    "decisive",
+    "custom"
+  ].includes(event.strength)
+    ? event.strength
+    : "medium";
+
+  return {
+    id:
+      event.id ||
+      `legacy_event_${new Date(date).getTime()}_${index}`,
+
+    text: event.text || "",
+
+    date,
+
+    direction,
+
+    strength,
+
+    customStrength:
+      Math.max(0, Number(event.customStrength) || 0),
+
+    reliability:
+      event.reliability === "rumor"
+        ? "rumor"
+        : "confirmed",
+
+    directness:
+      event.directness === "indirect"
+        ? "indirect"
+        : "direct",
+
+    enabled: event.enabled !== false,
+
+    createdAt:
+      event.createdAt ||
+      date
+  };
+}
+
+function normalizeTarget(item, index = 0) {
+  const initial = Number(item.initialConfidence);
+
+  return {
+    id:
+      item.id ||
+      `legacy_${new Date(item.date).getTime()}_${index}`,
+
+    name: item.name,
+
+    date: new Date(item.date),
+
+    start: new Date(item.start),
+
+    quote:
+      item.quote ||
+      "继续坚持。",
+
+    confidenceEnabled:
+      item.confidenceEnabled !== false,
+
+    initialConfidence:
+      Number.isFinite(initial)
+        ? clampConfidence(initial)
+        : 50,
+
+    confidenceEvents:
+      Array.isArray(item.confidenceEvents)
+        ? item.confidenceEvents.map(
+            (event, eventIndex) =>
+              normalizeConfidenceEvent(
+                event,
+                eventIndex
+              )
+          )
+        : []
+  };
+}
+
+// 计算单条消息在某个可信度下造成的变化
+function calculateConfidenceEvent(current, event) {
+  const before = clampConfidence(current);
+
+  // 暂停计入
+  if (event.enabled === false) {
+    return {
+      before,
+      after: before,
+      change: 0,
+      rawChange: 0,
+      base: 0,
+      reliability: 0,
+      directness: 0,
+      edge: 0,
+      skipped: "paused"
+    };
+  }
+
+  // 中性消息
+  if (event.direction === "neutral") {
+    return {
+      before,
+      after: before,
+      change: 0,
+      rawChange: 0,
+      base: 0,
+      reliability: 0,
+      directness: 0,
+      edge: 0,
+      skipped: "neutral"
+    };
+  }
+
+  let base;
+
+  if (event.strength === "custom") {
+    base =
+      Math.max(
+        0,
+        Number(event.customStrength) || 0
+      );
+  } else {
+    base =
+      CONFIDENCE_STRENGTH[event.strength] ||
+      0;
+  }
+
+  const reliability =
+    CONFIDENCE_RELIABILITY[event.reliability] ??
+    1;
+
+  const directness =
+    CONFIDENCE_DIRECTNESS[event.directness] ??
+    1;
+
+  const direction =
+    event.direction === "good"
+      ? 1
+      : -1;
+
+  const edge =
+    direction > 0
+      ? Math.pow(
+          (100 - before) / 50,
+          CONFIDENCE_EDGE_POWER
+        )
+      : Math.pow(
+          before / 50,
+          CONFIDENCE_EDGE_POWER
+        );
+
+  const rawChange =
+    base *
+    reliability *
+    directness *
+    CONFIDENCE_SENSITIVITY *
+    edge *
+    direction;
+
+  const after =
+    clampConfidence(
+      before + rawChange
+    );
+
+  const change =
+    after - before;
+
+  return {
+    before,
+    after,
+    change,
+    rawChange,
+    base,
+    reliability,
+    directness,
+    edge,
+    skipped: null
+  };
+}
+
+// 按消息日期重新排序并从初始可信度重新计算
+function calculateConfidenceTimeline(
+  item,
+  eventsOverride = null
+) {
+  let value =
+    clampConfidence(
+      Number(
+        item.initialConfidence ?? 50
+      )
+    );
+
+  const events =
+    [
+      ...(
+        eventsOverride ??
+        item.confidenceEvents ??
+        []
+      )
+    ].sort((a, b) => {
+      const dateDiff =
+        new Date(a.date) -
+        new Date(b.date);
+
+      if (dateDiff !== 0) {
+        return dateDiff;
+      }
+
+      const createdDiff =
+        new Date(a.createdAt) -
+        new Date(b.createdAt);
+
+      if (createdDiff !== 0) {
+        return createdDiff;
+      }
+
+      return String(a.id).localeCompare(
+        String(b.id)
+      );
+    });
+
+  const rows = [];
+
+  events.forEach(event => {
+    const calc =
+      calculateConfidenceEvent(
+        value,
+        event
+      );
+
+    rows.push({
+      event,
+      ...calc
+    });
+
+    value = calc.after;
+  });
+
+  return {
+    initial:
+      clampConfidence(
+        Number(
+          item.initialConfidence ?? 50
+        )
+      ),
+
+    current: value,
+
+    rows
+  };
+}
+
+function getConfidence(item) {
+  return calculateConfidenceTimeline(item).current;
+}
+
+function formatSignedPercent(value) {
+  const sign =
+    value > 0
+      ? "+"
+      : "";
+
+  return (
+    sign +
+    value.toFixed(2) +
+    "%"
+  );
+}
 function loadActiveTarget() {
   const saved = localStorage.getItem("countdown_active_target");
   if (!saved) return;
@@ -1096,9 +2223,13 @@ function loadActiveTarget() {
   }
 }
   let editingIndex = null;
+  let confidenceTargetId = null;
+let editingConfidenceEventId = null;
   let selectedDifficultyDateKey = null;
   let selectedDifficultyDateInfo = null;
 let progressDecimalPlaces = 2;
+let confidenceDecimalPlaces =
+  Number(localStorage.getItem("countdown_confidence_decimals")) || 0;
   const todayForCalendar = new Date();
   let visibleYear = todayForCalendar.getFullYear();
   let visibleMonth = todayForCalendar.getMonth();
@@ -1115,6 +2246,9 @@ let progressDecimalPlaces = 2;
   const milestones = document.getElementById("milestones");
   const progressBar = document.getElementById("progressBar");
   const progressText = document.getElementById("progressText");
+  const confidenceBox = document.getElementById("confidenceBox");
+const confidenceText = document.getElementById("confidenceText");
+const confidenceMarker = document.getElementById("confidenceMarker");
   const quote = document.getElementById("quote");
   const calendarGrid = document.getElementById("calendarGrid");
   const monthTitle = document.getElementById("monthTitle");
@@ -1359,6 +2493,7 @@ btn.addEventListener("click", () => {
       secondsEl.textContent = "0";
       progressBar.style.width = "0%";
       progressText.textContent = "0%";
+      confidenceBox.style.display = "none";
       quote.textContent = "";
       milestones.innerHTML = "";
       tabs.innerHTML = "";
@@ -1402,6 +2537,21 @@ secondsEl.textContent = displayTime.seconds;
 
 progressBar.style.width = percent.toFixed(2) + "%";
 progressText.textContent = formatProgressPercent(percent);
+if (target.confidenceEnabled) {
+  const confidence = getConfidence(target);
+
+  confidenceBox.style.display = "";
+confidenceText.textContent =
+  confidence.toFixed(confidenceDecimalPlaces) + "%";
+
+confidenceText.style.color =
+  getConfidenceColor(confidence);
+
+confidenceMarker.style.left =
+  confidence + "%";
+} else {
+  confidenceBox.style.display = "none";
+}
     renderMilestones();
   }
 
@@ -1448,13 +2598,25 @@ progressText.textContent = formatProgressPercent(percent);
       } else {
         holidayLine.textContent = "放假：否";
       }
+const confidenceLine =
+  document.createElement("div");
 
+confidenceLine.className =
+  "mini-time";
+
+if (item.confidenceEnabled) {
+  confidenceLine.textContent =
+    `可信度：${getConfidence(item).toFixed(2)}%`;
+} else {
+  confidenceLine.textContent =
+    "可信度：已关闭";
+}
       info.appendChild(title);
       info.appendChild(targetLine);
       info.appendChild(startLine);
       info.appendChild(diffLine);
       info.appendChild(holidayLine);
-
+      info.appendChild(confidenceLine);
       const right = document.createElement("div");
 const status = document.createElement("div");
 status.className = "status-pill";
@@ -1683,37 +2845,1015 @@ row.addEventListener("click", () => {
     closeMonthPicker();
     renderCalendar();
   }
+  function getConfidenceTarget() {
+  return (
+    targets.find(
+      item =>
+        item.id === confidenceTargetId
+    ) ||
+    null
+  );
+}
 
-  function addCustom() {
-    const name = document.getElementById("customName").value.trim();
-    const dateValue = document.getElementById("customDate").value;
+function openConfidenceModal() {
+  const item =
+    targets[activeIndex];
 
-    if (!name || !dateValue) {
-      alert("先填名字和时间！");
-      return;
-    }
-
-    const targetDate = new Date(dateValue);
-    const startDate = new Date();
-
-    targets.push({
-      name,
-      date: targetDate,
-      start: startDate,
-      quote: "这是你自己加的新目标。"
-    });
-
-    activeIndex = targets.length - 1;
-    visibleYear = targetDate.getFullYear();
-    visibleMonth = targetDate.getMonth();
-
-    document.getElementById("customName").value = "";
-    document.getElementById("customDate").value = "";
-
-    saveTargets();
-    renderAll();
+  if (
+    !item ||
+    !item.confidenceEnabled
+  ) {
+    return;
   }
 
+  confidenceTargetId =
+    item.id;
+
+  renderConfidenceModal();
+
+  document
+    .getElementById("confidenceModal")
+    .classList.add("show");
+}
+
+function closeConfidenceModal() {
+  document
+    .getElementById("confidenceModal")
+    .classList.remove("show");
+
+  confidenceTargetId = null;
+}
+
+function renderConfidenceModal() {
+  const item =
+    getConfidenceTarget();
+
+  if (!item) return;
+
+  const result =
+    calculateConfidenceTimeline(item);
+
+  document
+    .getElementById("confidenceModalTitle")
+    .textContent =
+      `${item.name} · 可信度`;
+
+  document
+    .getElementById("confidenceInitialText")
+    .textContent =
+      result.initial.toFixed(2) + "%";
+
+  document
+    .getElementById("confidenceCurrentText")
+    .textContent =
+      result.current.toFixed(2) + "%";
+
+  document
+    .getElementById("confidenceModalMarker")
+    .style.left =
+      result.current + "%";
+
+  const history =
+    document.getElementById(
+      "confidenceHistory"
+    );
+
+  history.innerHTML = "";
+
+  if (result.rows.length === 0) {
+    const empty =
+      document.createElement("div");
+
+    empty.className =
+      "confidence-empty";
+
+    empty.textContent =
+      "还没有消息记录。";
+
+    history.appendChild(empty);
+
+    return;
+  }
+
+  result.rows.forEach(row => {
+    const event =
+      row.event;
+
+    const card =
+      document.createElement("div");
+
+    card.className =
+      "confidence-event-card";
+
+    if (event.enabled === false) {
+      card.classList.add("paused");
+    }
+
+    const top =
+      document.createElement("div");
+
+    top.className =
+      "confidence-event-top";
+
+    const tag =
+      document.createElement("span");
+
+    tag.className =
+      `confidence-event-tag ${event.direction}`;
+
+    tag.textContent =
+      CONFIDENCE_DIRECTION_LABELS[
+        event.direction
+      ];
+
+    const date =
+      document.createElement("span");
+
+    date.className =
+      "confidence-event-date";
+
+    date.textContent =
+      formatDate(
+        new Date(event.date)
+      );
+
+    top.appendChild(tag);
+    top.appendChild(date);
+
+    const text =
+      document.createElement("div");
+
+    text.className =
+      "confidence-event-text";
+
+    text.textContent =
+      event.text;
+
+    const meta =
+      document.createElement("div");
+
+    meta.className =
+      "confidence-event-meta";
+
+    if (
+      event.direction === "neutral"
+    ) {
+      meta.textContent =
+        "中性记录 · 不改变可信度";
+    } else {
+      let strengthText =
+        CONFIDENCE_STRENGTH_LABELS[
+          event.strength
+        ];
+
+      if (
+        event.strength === "custom"
+      ) {
+        strengthText +=
+          ` ${Number(
+            event.customStrength
+          ).toFixed(2)}`;
+      }
+
+      meta.textContent =
+        `强度：${strengthText}` +
+        ` · 可靠性：${
+          CONFIDENCE_RELIABILITY_LABELS[
+            event.reliability
+          ]
+        }` +
+        ` · 直接性：${
+          CONFIDENCE_DIRECTNESS_LABELS[
+            event.directness
+          ]
+        }`;
+    }
+
+    const change =
+      document.createElement("div");
+
+    change.className =
+      "confidence-event-change";
+
+    if (event.enabled === false) {
+      change.textContent =
+        `暂停计入 · ` +
+        `${row.before.toFixed(2)}% → ` +
+        `${row.after.toFixed(2)}%`;
+    } else {
+      change.textContent =
+        `${formatSignedPercent(
+          row.change
+        )} · ` +
+        `${row.before.toFixed(2)}% → ` +
+        `${row.after.toFixed(2)}%`;
+    }
+if (
+  event.enabled !== false &&
+  row.change > 0
+) {
+  change.classList.add(
+    "confidence-positive"
+  );
+} else if (
+  event.enabled !== false &&
+  row.change < 0
+) {
+  change.classList.add(
+    "confidence-negative"
+  );
+}
+    const actions =
+      document.createElement("div");
+
+    actions.className =
+      "confidence-event-actions";
+
+    const editBtn =
+      document.createElement("button");
+
+    editBtn.className =
+      "small-btn";
+
+    editBtn.textContent =
+      "修改";
+
+    editBtn.addEventListener(
+      "click",
+      () => {
+        openConfidenceEventModal(
+          event.id
+        );
+      }
+    );
+
+    const pauseBtn =
+      document.createElement("button");
+
+    pauseBtn.className =
+      "small-btn";
+
+    pauseBtn.textContent =
+      event.enabled === false
+        ? "恢复计入"
+        : "暂停计入";
+
+    pauseBtn.addEventListener(
+      "click",
+      () => {
+        toggleConfidenceEvent(
+          event.id
+        );
+      }
+    );
+
+    const deleteBtn =
+      document.createElement("button");
+
+    deleteBtn.className =
+      "small-btn delete";
+
+    deleteBtn.textContent =
+      "删除";
+
+    deleteBtn.addEventListener(
+      "click",
+      () => {
+        deleteConfidenceEvent(
+          event.id
+        );
+      }
+    );
+
+    actions.appendChild(editBtn);
+    actions.appendChild(pauseBtn);
+    actions.appendChild(deleteBtn);
+
+    card.appendChild(top);
+    card.appendChild(text);
+    card.appendChild(meta);
+    card.appendChild(change);
+    card.appendChild(actions);
+
+    history.appendChild(card);
+  });
+}
+
+function openConfidenceEventModal(
+  eventId = null
+) {
+  const item =
+    getConfidenceTarget();
+
+  if (!item) return;
+
+  editingConfidenceEventId =
+    eventId;
+
+  const event =
+    eventId
+      ? item.confidenceEvents.find(
+          value =>
+            value.id === eventId
+        )
+      : null;
+
+  document
+    .getElementById(
+      "confidenceEventTitle"
+    )
+    .textContent =
+      event
+        ? "修改可信度消息"
+        : "添加可信度消息";
+
+  document
+    .getElementById(
+      "saveConfidenceEventBtn"
+    )
+    .textContent =
+      event
+        ? "保存修改"
+        : "确认添加";
+
+  document
+    .getElementById(
+      "confidenceEventText"
+    )
+    .value =
+      event
+        ? event.text
+        : "";
+
+  document
+    .getElementById(
+      "confidenceEventDate"
+    )
+    .value =
+      event
+        ? toDateTimeLocalValue(
+            new Date(event.date)
+          )
+        : toDateTimeLocalValue(
+            new Date()
+          );
+
+  document
+    .getElementById(
+      "confidenceEventDirection"
+    )
+    .value =
+      event
+        ? event.direction
+        : "good";
+
+  document
+    .getElementById(
+      "confidenceEventStrength"
+    )
+    .value =
+      event
+        ? event.strength
+        : "medium";
+
+  document
+    .getElementById(
+      "confidenceEventCustomStrength"
+    )
+    .value =
+      event
+        ? event.customStrength
+        : 10;
+
+  document
+    .getElementById(
+      "confidenceEventReliability"
+    )
+    .value =
+      event
+        ? event.reliability
+        : "confirmed";
+
+  document
+    .getElementById(
+      "confidenceEventDirectness"
+    )
+    .value =
+      event
+        ? event.directness
+        : "direct";
+
+  updateConfidenceEventForm();
+
+  document
+    .getElementById(
+      "confidenceEventModal"
+    )
+    .classList.add("show");
+}
+
+function closeConfidenceEventModal() {
+  document
+    .getElementById(
+      "confidenceEventModal"
+    )
+    .classList.remove("show");
+
+  editingConfidenceEventId = null;
+}
+
+function readConfidenceEventDraft() {
+  const item =
+    getConfidenceTarget();
+
+  if (!item) return null;
+
+  const dateValue =
+    document.getElementById(
+      "confidenceEventDate"
+    ).value;
+
+  if (!dateValue) {
+    return null;
+  }
+
+  const date =
+    new Date(dateValue);
+
+  if (
+    Number.isNaN(
+      date.getTime()
+    )
+  ) {
+    return null;
+  }
+
+  const oldEvent =
+    editingConfidenceEventId
+      ? item.confidenceEvents.find(
+          event =>
+            event.id ===
+            editingConfidenceEventId
+        )
+      : null;
+
+  return {
+    id:
+      oldEvent
+        ? oldEvent.id
+        : "__preview__",
+
+    text:
+      document
+        .getElementById(
+          "confidenceEventText"
+        )
+        .value
+        .trim(),
+
+    date:
+      date.toISOString(),
+
+    direction:
+      document.getElementById(
+        "confidenceEventDirection"
+      ).value,
+
+    strength:
+      document.getElementById(
+        "confidenceEventStrength"
+      ).value,
+
+    customStrength:
+      Number(
+        document.getElementById(
+          "confidenceEventCustomStrength"
+        ).value
+      ) || 0,
+
+    reliability:
+      document.getElementById(
+        "confidenceEventReliability"
+      ).value,
+
+    directness:
+      document.getElementById(
+        "confidenceEventDirectness"
+      ).value,
+
+    enabled:
+      oldEvent
+        ? oldEvent.enabled !== false
+        : true,
+
+    createdAt:
+      oldEvent
+        ? oldEvent.createdAt
+        : new Date().toISOString()
+  };
+}
+function setConfidenceHint(element, text, type) {
+  element.textContent = text;
+
+  element.className =
+    "confidence-field-hint " +
+    `confidence-hint-${type}`;
+}
+
+function updateConfidenceFieldHints() {
+  const direction =
+    document.getElementById(
+      "confidenceEventDirection"
+    ).value;
+
+  const strength =
+    document.getElementById(
+      "confidenceEventStrength"
+    ).value;
+
+  const reliability =
+    document.getElementById(
+      "confidenceEventReliability"
+    ).value;
+
+  const directness =
+    document.getElementById(
+      "confidenceEventDirectness"
+    ).value;
+
+  let base;
+
+  if (strength === "custom") {
+    base =
+      Math.max(
+        0,
+        Number(
+          document.getElementById(
+            "confidenceEventCustomStrength"
+          ).value
+        ) || 0
+      );
+  } else {
+    base =
+      CONFIDENCE_STRENGTH[strength] || 0;
+  }
+
+  const strengthHint =
+    document.getElementById(
+      "confidenceStrengthHint"
+    );
+
+  const reliabilityHint =
+    document.getElementById(
+      "confidenceReliabilityHint"
+    );
+
+  const directnessHint =
+    document.getElementById(
+      "confidenceDirectnessHint"
+    );
+
+  // ===== 强度 =====
+
+  if (direction === "good") {
+    setConfidenceHint(
+      strengthHint,
+      `+${base}%`,
+      "positive"
+    );
+  } else if (direction === "bad") {
+    setConfidenceHint(
+      strengthHint,
+      `-${base}%`,
+      "negative"
+    );
+  } else {
+    setConfidenceHint(
+      strengthHint,
+      "0%",
+      "neutral"
+    );
+  }
+
+  // ===== 可靠性 =====
+
+  const reliabilityValue =
+    CONFIDENCE_RELIABILITY[reliability] ?? 1;
+
+  let reliabilityColor;
+
+  if (reliability === "rumor") {
+    reliabilityColor = "warning";
+  } else if (direction === "good") {
+    reliabilityColor = "positive";
+  } else if (direction === "bad") {
+    reliabilityColor = "negative";
+  } else {
+    reliabilityColor = "neutral";
+  }
+
+  setConfidenceHint(
+    reliabilityHint,
+    `×${reliabilityValue.toFixed(2)}`,
+    reliabilityColor
+  );
+
+  // ===== 直接性 =====
+
+  const directnessValue =
+    CONFIDENCE_DIRECTNESS[directness] ?? 1;
+
+  let directnessColor;
+
+  if (directness === "indirect") {
+    directnessColor = "warning";
+  } else if (direction === "good") {
+    directnessColor = "positive";
+  } else if (direction === "bad") {
+    directnessColor = "negative";
+  } else {
+    directnessColor = "neutral";
+  }
+
+  setConfidenceHint(
+    directnessHint,
+    `×${directnessValue.toFixed(2)}`,
+    directnessColor
+  );
+}
+
+function updateConfidenceEventNumbers() {
+  updateConfidenceFieldHints();
+  updateConfidenceEventPreview();
+}
+function updateConfidenceEventForm() {
+  const direction =
+    document.getElementById(
+      "confidenceEventDirection"
+    ).value;
+
+  const strength =
+    document.getElementById(
+      "confidenceEventStrength"
+    ).value;
+
+  const effectFields =
+    document.getElementById(
+      "confidenceEffectFields"
+    );
+
+  const customWrap =
+    document.getElementById(
+      "confidenceCustomWrap"
+    );
+
+  effectFields.style.display =
+    direction === "neutral"
+      ? "none"
+      : "grid";
+
+  customWrap.style.display =
+    direction !== "neutral" &&
+    strength === "custom"
+      ? "grid"
+      : "none";
+
+  updateConfidenceEventNumbers();
+}
+
+function updateConfidenceEventPreview() {
+  const item =
+    getConfidenceTarget();
+
+  const draft =
+    readConfidenceEventDraft();
+
+  if (!item || !draft) {
+    return;
+  }
+
+  let previewEvents =
+    item.confidenceEvents.map(
+      event => ({
+        ...event
+      })
+    );
+
+  if (editingConfidenceEventId) {
+    previewEvents =
+      previewEvents.map(
+        event =>
+          event.id ===
+          editingConfidenceEventId
+            ? draft
+            : event
+      );
+  } else {
+    previewEvents.push(draft);
+  }
+
+  const result =
+    calculateConfidenceTimeline(
+      item,
+      previewEvents
+    );
+
+  const row =
+    result.rows.find(
+      value =>
+        value.event.id === draft.id
+    );
+
+  if (!row) return;
+
+  const formula =
+    document.getElementById(
+      "confidencePreviewFormula"
+    );
+
+  const change =
+    document.getElementById(
+      "confidencePreviewChange"
+    );
+
+  const range =
+    document.getElementById(
+      "confidencePreviewRange"
+    );
+
+  const final =
+    document.getElementById(
+      "confidencePreviewFinal"
+    );
+
+  if (row.skipped === "paused") {
+    formula.textContent =
+      "这条消息目前处于暂停计入状态。";
+  } else if (
+    row.skipped === "neutral"
+  ) {
+    formula.textContent =
+      "中性消息不改变可信度。";
+  } else {
+    let formulaText =
+      `${row.base.toFixed(2)}` +
+      ` × ${row.reliability.toFixed(2)}` +
+      ` × ${row.directness.toFixed(2)}` +
+      ` × ${CONFIDENCE_SENSITIVITY.toFixed(2)}` +
+      ` × ${row.edge.toFixed(3)}` +
+      ` = ${formatSignedPercent(
+        row.rawChange
+      )}`;
+
+    if (
+      Math.abs(
+        row.rawChange -
+        row.change
+      ) > 0.005
+    ) {
+      formulaText +=
+        `；受 0%～100% 限制，` +
+        `实际 ${formatSignedPercent(
+          row.change
+        )}`;
+    }
+
+    formula.textContent =
+      formulaText;
+  }
+const changeColorClass =
+  row.change > 0
+    ? "confidence-positive"
+    : row.change < 0
+      ? "confidence-negative"
+      : "confidence-neutral-value";
+
+change.innerHTML =
+  `本条预计变化：` +
+  `<span class="${changeColorClass}">` +
+  `${formatSignedPercent(row.change)}` +
+  `</span>`;
+
+range.textContent =
+  `本条消息：` +
+  `${row.before.toFixed(2)}% → ` +
+  `${row.after.toFixed(2)}%`;
+
+const currentBeforePreview =
+  calculateConfidenceTimeline(item).current;
+
+const finalDifference =
+  result.current -
+  currentBeforePreview;
+
+const finalColorClass =
+  finalDifference > 0
+    ? "confidence-positive"
+    : finalDifference < 0
+      ? "confidence-negative"
+      : "confidence-neutral-value";
+
+final.innerHTML =
+  `全部消息重新计算后：` +
+  `<span class="${finalColorClass}">` +
+  `${result.current.toFixed(2)}%` +
+  `</span>`;
+  }
+function saveConfidenceEvent() {
+  const item =
+    getConfidenceTarget();
+
+  const draft =
+    readConfidenceEventDraft();
+
+  if (!item || !draft) {
+    alert("消息时间不正确。");
+    return;
+  }
+
+  if (!draft.text) {
+    alert("先填写消息内容。");
+    return;
+  }
+
+  if (
+    draft.direction !== "neutral" &&
+    draft.strength === "custom" &&
+    draft.customStrength <= 0
+  ) {
+    alert(
+      "自定义基础影响值要大于 0。"
+    );
+    return;
+  }
+
+  if (editingConfidenceEventId) {
+    item.confidenceEvents =
+      item.confidenceEvents.map(
+        event =>
+          event.id ===
+          editingConfidenceEventId
+            ? draft
+            : event
+      );
+  } else {
+    draft.id =
+      makeConfidenceEventId();
+
+    draft.createdAt =
+      new Date().toISOString();
+
+    item.confidenceEvents.push(
+      draft
+    );
+  }
+
+  saveTargets();
+
+  renderAll();
+
+  closeConfidenceEventModal();
+
+  renderConfidenceModal();
+}
+
+function toggleConfidenceEvent(eventId) {
+  const item =
+    getConfidenceTarget();
+
+  if (!item) return;
+
+  const event =
+    item.confidenceEvents.find(
+      value =>
+        value.id === eventId
+    );
+
+  if (!event) return;
+
+  event.enabled =
+    event.enabled === false;
+
+  saveTargets();
+
+  renderAll();
+
+  renderConfidenceModal();
+}
+
+function deleteConfidenceEvent(eventId) {
+  const item =
+    getConfidenceTarget();
+
+  if (!item) return;
+
+  const event =
+    item.confidenceEvents.find(
+      value =>
+        value.id === eventId
+    );
+
+  if (!event) return;
+
+  const ok =
+    confirm(
+      `确定删除这条可信度消息吗？\n\n${event.text}`
+    );
+
+  if (!ok) return;
+
+  item.confidenceEvents =
+    item.confidenceEvents.filter(
+      value =>
+        value.id !== eventId
+    );
+
+  saveTargets();
+
+  renderAll();
+
+  renderConfidenceModal();
+}
+function openAddProjectModal() {
+  document.getElementById("addName").value = "";
+  document.getElementById("addDate").value = "";
+  document.getElementById("addStart").value =
+    toDateTimeLocalValue(new Date());
+
+  document.getElementById("addQuote").value = "";
+  document.getElementById("addInitialConfidence").value = "50";
+  document.getElementById("addConfidenceEnabled").checked = true;
+
+  document
+    .getElementById("addProjectModal")
+    .classList.add("show");
+}
+
+function closeAddProjectModal() {
+  document
+    .getElementById("addProjectModal")
+    .classList.remove("show");
+}
+
+function addCustom() {
+  const name =
+    document.getElementById("addName").value.trim();
+
+  const dateValue =
+    document.getElementById("addDate").value;
+
+  const startValue =
+    document.getElementById("addStart").value;
+
+  const quoteValue =
+    document.getElementById("addQuote").value.trim();
+
+  const confidenceValue =
+    Number(
+      document.getElementById("addInitialConfidence").value
+    );
+
+  const confidenceEnabled =
+    document.getElementById("addConfidenceEnabled").checked;
+
+  if (!name || !dateValue || !startValue) {
+    alert("名字、目标日期、开始日期都要填。");
+    return;
+  }
+
+  if (
+    !Number.isFinite(confidenceValue) ||
+    confidenceValue < 0 ||
+    confidenceValue > 100
+  ) {
+    alert("初始可信度要填写 0 到 100。");
+    return;
+  }
+
+  const targetDate = new Date(dateValue);
+  const startDate = new Date(startValue);
+
+  targets.push({
+    id: makeTargetId(),
+    name,
+    date: targetDate,
+    start: startDate,
+    quote:
+      quoteValue ||
+      "这是你自己加的新目标。",
+
+    confidenceEnabled,
+    initialConfidence: confidenceValue,
+    confidenceEvents: []
+  });
+  activeIndex = targets.length - 1;
+  saveActiveTarget();
+  visibleYear = targetDate.getFullYear();
+  visibleMonth = targetDate.getMonth();
+  saveTargets();
+  closeAddProjectModal();
+  renderAll();
+}
   function openEditModal(index) {
     editingIndex = index;
     const item = targets[index];
@@ -1722,7 +3862,11 @@ row.addEventListener("click", () => {
     document.getElementById("editDate").value = toDateTimeLocalValue(item.date);
     document.getElementById("editStart").value = toDateTimeLocalValue(item.start);
     document.getElementById("editQuote").value = item.quote;
+document.getElementById("editInitialConfidence").value =
+  item.initialConfidence ?? 50;
 
+document.getElementById("editConfidenceEnabled").checked =
+  item.confidenceEnabled !== false;
     document.getElementById("editModal").classList.add("show");
   }
 
@@ -1744,12 +3888,31 @@ row.addEventListener("click", () => {
       return;
     }
 
-    targets[editingIndex] = {
-      name,
-      date: new Date(dateValue),
-      start: new Date(startValue),
-      quote: quoteValue || "继续坚持。"
-    };
+const initialConfidence =
+  Number(document.getElementById("editInitialConfidence").value);
+
+if (
+  !Number.isFinite(initialConfidence) ||
+  initialConfidence < 0 ||
+  initialConfidence > 100
+) {
+  alert("初始可信度要填写 0 到 100。");
+  return;
+}
+
+targets[editingIndex] = {
+  ...targets[editingIndex],
+
+  name,
+  date: new Date(dateValue),
+  start: new Date(startValue),
+  quote: quoteValue || "继续坚持。",
+
+  confidenceEnabled:
+    document.getElementById("editConfidenceEnabled").checked,
+
+  initialConfidence
+};
 
     activeIndex = editingIndex;
     visibleYear = targets[activeIndex].date.getFullYear();
@@ -1911,14 +4074,19 @@ function applyOnlineData(data) {
     heroSubtitle.textContent = data.hero.subtitle || "";
   }
 
-  if (Array.isArray(data.targets)) {
+  /*if (Array.isArray(data.targets)) {
     targets = data.targets.map(item => ({
       name: item.name,
       date: new Date(item.date),
       start: new Date(item.start),
       quote: item.quote || "继续坚持。"
     }));
-  }
+  }*/
+ if (Array.isArray(data.targets)) {
+  targets = data.targets.map((item, index) =>
+    normalizeTarget(item, index)
+  );
+}
 
   difficulties = data.difficulties || {};
   manualHolidays = data.manualHolidays || {};
@@ -1931,7 +4099,7 @@ function applyOnlineData(data) {
 loadActiveTarget();
   renderAll();
 }
-
+/*
 async function loadOnlineData() {
   try {
     const res = await fetch("/api/data", {
@@ -1954,11 +4122,80 @@ async function loadOnlineData() {
     onlineLoaded = true;
     await saveOnlineData();
   }
+}*/
+async function loadOnlineData() {
+  try {
+    const res = await fetch("/api/data", {
+      cache: "no-store"
+    });
+
+    if (!res.ok) {
+      throw new Error("读取服务器数据失败");
+    }
+
+    const data = await res.json();
+
+    // 只有服务器真的完全没有数据时，才初始化
+    if (data === null) {
+      applyOnlineData(initialOnlineData);
+      onlineLoaded = true;
+      await saveOnlineData();
+      return;
+    }
+
+    // 只要服务器已经有数据，就永远以服务器数据为准
+    applyOnlineData(data);
+    onlineLoaded = true;
+
+  } catch (e) {
+    const isLocal =
+      location.hostname === "127.0.0.1" ||
+      location.hostname === "localhost";
+
+if (isLocal) {
+  const localSaved =
+    localStorage.getItem(
+      "countdown_local_data_v1"
+    );
+
+  if (localSaved) {
+    try {
+      const localData =
+        JSON.parse(localSaved);
+
+      applyOnlineData(localData);
+    } catch (error) {
+      console.error(
+        "本地数据读取失败：",
+        error
+      );
+
+      applyOnlineData(initialOnlineData);
+    }
+  } else {
+    applyOnlineData(initialOnlineData);
+  }
+
+  onlineLoaded = true;
+  return;
 }
 
+    // 正式网站读取失败时，绝对不要拿初始数据覆盖服务器
+    onlineLoaded = false;
+
+    console.error(
+      "云端数据读取失败：",
+      e
+    );
+
+    alert(
+      "云端数据读取失败，本次已停止保存。请刷新页面后重试。"
+    );
+  }
+}
 async function saveOnlineData() {
   if (!onlineLoaded) return;
-if (location.hostname === "127.0.0.1" || location.hostname === "localhost") return;
+
   const data = {
     meta: {
       version: onlineDataVersion,
@@ -1968,16 +4205,34 @@ if (location.hostname === "127.0.0.1" || location.hostname === "localhost") retu
       title: heroTitle.textContent,
       subtitle: heroSubtitle.textContent
     },
-    targets: targets.map(item => ({
-      name: item.name,
-      date: item.date.toISOString(),
-      start: item.start.toISOString(),
-      quote: item.quote
-    })),
+targets: targets.map(item => ({
+  id: item.id,
+
+  name: item.name,
+  date: item.date.toISOString(),
+  start: item.start.toISOString(),
+  quote: item.quote,
+
+  confidenceEnabled: item.confidenceEnabled,
+  initialConfidence: item.initialConfidence,
+  confidenceEvents: item.confidenceEvents || []
+})),
     difficulties,
     manualHolidays
   };
+const isLocal =
+  location.hostname === "127.0.0.1" ||
+  location.hostname === "localhost";
 
+// 本地 VS Code 预览：保存到浏览器 localStorage
+if (isLocal) {
+  localStorage.setItem(
+    "countdown_local_data_v1",
+    JSON.stringify(data)
+  );
+
+  return;
+}
   const res = await fetch("/api/data", {
     method: "POST",
     headers: {
@@ -2021,7 +4276,17 @@ if (location.hostname === "127.0.0.1" || location.hostname === "localhost") retu
   document.getElementById("cancelMonthBtn").addEventListener("click", closeMonthPicker);
   document.getElementById("jumpMonthBtn").addEventListener("click", jumpToMonth);
 
-  document.getElementById("addBtn").addEventListener("click", addCustom);
+  document
+  .getElementById("openAddProjectBtn")
+  .addEventListener("click", openAddProjectModal);
+
+document
+  .getElementById("cancelAddProjectBtn")
+  .addEventListener("click", closeAddProjectModal);
+
+document
+  .getElementById("saveAddProjectBtn")
+  .addEventListener("click", addCustom);
   document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
   document.getElementById("saveEditBtn").addEventListener("click", saveEdit);
 
@@ -2032,7 +4297,97 @@ progressText.addEventListener("click", () => {
   progressDecimalPlaces = progressDecimalPlaces === 2 ? 4 : 2;
   update();
 });
+confidenceText.addEventListener("click", (e) => {
+  e.stopPropagation();
 
+  confidenceDecimalPlaces =
+    confidenceDecimalPlaces === 0
+      ? 2
+      : 0;
+
+  localStorage.setItem(
+    "countdown_confidence_decimals",
+    confidenceDecimalPlaces
+  );
+
+  update();
+});
+confidenceBox.addEventListener(
+  "click",
+  openConfidenceModal
+);
+
+document
+  .getElementById("closeConfidenceBtn")
+  .addEventListener(
+    "click",
+    closeConfidenceModal
+  );
+
+document
+  .getElementById("addConfidenceEventBtn")
+  .addEventListener(
+    "click",
+    () => {
+      openConfidenceEventModal();
+    }
+  );
+
+document
+  .getElementById("cancelConfidenceEventBtn")
+  .addEventListener(
+    "click",
+    closeConfidenceEventModal
+  );
+
+document
+  .getElementById("saveConfidenceEventBtn")
+  .addEventListener(
+    "click",
+    saveConfidenceEvent
+  );
+
+document
+  .getElementById("confidenceEventDirection")
+  .addEventListener(
+    "change",
+    updateConfidenceEventForm
+  );
+
+document
+  .getElementById("confidenceEventStrength")
+  .addEventListener(
+    "change",
+    updateConfidenceEventForm
+  );
+
+document
+  .getElementById("confidenceEventReliability")
+  .addEventListener(
+    "change",
+    updateConfidenceEventNumbers
+  );
+
+document
+  .getElementById("confidenceEventDirectness")
+  .addEventListener(
+    "change",
+    updateConfidenceEventNumbers
+  );
+
+document
+  .getElementById("confidenceEventDate")
+  .addEventListener(
+    "change",
+    updateConfidenceEventPreview
+  );
+
+document
+  .getElementById("confidenceEventCustomStrength")
+  .addEventListener(
+    "input",
+    updateConfidenceEventNumbers
+  );
 createPetals();
 loadOnlineData().finally(() => {
   document.body.classList.remove("booting");
