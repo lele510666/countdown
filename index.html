@@ -326,7 +326,13 @@ body.booting .floating {
   box-shadow:
     inset 0 0 0 1px rgba(80,70,120,.08);
 }
+.confidence-event-card[draggable="true"] {
+  cursor: grab;
+}
 
+.confidence-event-card.dragging {
+  opacity: .35;
+}
 .confidence-event-card.paused {
   opacity: .48;
 }
@@ -685,7 +691,13 @@ body.booting .floating {
     border-bottom: 1px solid rgba(80,70,120,.1);
     cursor: pointer;
   }
+.milestone[draggable="true"] {
+  cursor: grab;
+}
 
+.milestone.dragging {
+  opacity: .35;
+}
   .milestone:last-child {
     border-bottom: 0;
   }
@@ -1080,7 +1092,7 @@ textarea {
         </div>
 
         <div class="side-panel">
-          <h3 class="side-title">日期项目</h3>
+          <h3 class="side-title">项目</h3>
           <div class="milestone-list" id="milestones"></div>
 
           <div class="add-project-row">
@@ -1131,11 +1143,14 @@ textarea {
           <input id="editName" type="text" />
         </label>
 
-        <label>
-          目标日期时间
-          <input id="editDate" type="datetime-local" />
-        </label>
-
+<label class="confidence-switch">
+  <span>有明确日期</span>
+  <input id="editHasDate" type="checkbox" checked />
+</label>
+<label id="editDateWrap">
+  目标日期时间
+  <input id="editDate" type="datetime-local" />
+</label>
         <label>
           开始日期
           <input id="editStart" type="datetime-local" />
@@ -1177,7 +1192,11 @@ textarea {
         <input id="addName" type="text" />
       </label>
 
-      <label>
+      <label class="confidence-switch">
+        <span>有明确日期</span>
+        <input id="addHasDate" type="checkbox" checked />
+      </label>
+      <label id="addDateWrap">
         目标日期时间
         <input id="addDate" type="datetime-local" />
       </label>
@@ -1883,9 +1902,12 @@ let onlineLoaded = false;
 
   let activeIndex = 0;
   const elapsedTargets = new Set();
-  function saveActiveTarget() {
+function saveActiveTarget() {
   if (!targets[activeIndex]) return;
-  localStorage.setItem("countdown_active_target", targets[activeIndex].date.toISOString());
+  localStorage.setItem(
+    "countdown_active_target",
+    targets[activeIndex].id
+  );
 }
 
 // ===== 可信度系统：显示文字 =====
@@ -1977,53 +1999,61 @@ function normalizeConfidenceEvent(event, index = 0) {
         ? "indirect"
         : "direct",
 
-    enabled: event.enabled !== false,
-
-    createdAt:
-      event.createdAt ||
-      date
+enabled: event.enabled !== false,
+order: Number.isInteger(event.order) ? event.order : null,
+createdAt: event.createdAt || date
   };
 }
-
 function normalizeTarget(item, index = 0) {
   const initial = Number(item.initialConfidence);
+  const hasDate = item.hasDate !== false && !!item.date;
+
+  let events = Array.isArray(item.confidenceEvents)
+    ? item.confidenceEvents.map((event, eventIndex) =>
+        normalizeConfidenceEvent(event, eventIndex)
+      )
+    : [];
+
+  const hasOrder =
+    events.length === 0 ||
+    events.every(event => Number.isInteger(event.order));
+
+  // 老消息第一次升级时，保持原来的计算顺序
+  if (!hasOrder) {
+    events.sort((a, b) => {
+      const dateDiff = new Date(a.date) - new Date(b.date);
+      if (dateDiff !== 0) return dateDiff;
+
+      const createdDiff = new Date(a.createdAt) - new Date(b.createdAt);
+      if (createdDiff !== 0) return createdDiff;
+
+      return String(a.id).localeCompare(String(b.id));
+    });
+
+    events.forEach((event, eventIndex) => {
+      event.order = eventIndex;
+    });
+  } else {
+    events.sort((a, b) => a.order - b.order);
+  }
 
   return {
     id:
       item.id ||
-      `legacy_${new Date(item.date).getTime()}_${index}`,
-
+      `legacy_${item.date ? new Date(item.date).getTime() : Date.now()}_${index}`,
     name: item.name,
-
-    date: new Date(item.date),
-
+    hasDate,
+    date: item.date ? new Date(item.date) : null,
     start: new Date(item.start),
-
-    quote:
-      item.quote ||
-      "继续坚持。",
-
-    confidenceEnabled:
-      item.confidenceEnabled !== false,
-
+    quote: item.quote || "继续坚持。",
+    confidenceEnabled: item.confidenceEnabled !== false,
     initialConfidence:
       Number.isFinite(initial)
         ? clampConfidence(initial)
         : 50,
-
-    confidenceEvents:
-      Array.isArray(item.confidenceEvents)
-        ? item.confidenceEvents.map(
-            (event, eventIndex) =>
-              normalizeConfidenceEvent(
-                event,
-                eventIndex
-              )
-          )
-        : []
+    confidenceEvents: events
   };
 }
-
 // 计算单条消息在某个可信度下造成的变化
 function calculateConfidenceEvent(current, event) {
   const before = clampConfidence(current);
@@ -2124,56 +2154,43 @@ function calculateConfidenceEvent(current, event) {
     skipped: null
   };
 }
+function updateConfidenceOrder(item) {
+  item.confidenceEvents.forEach((event, index) => {
+    event.order = index;
+  });
+}
 
-// 按消息日期重新排序并从初始可信度重新计算
-function calculateConfidenceTimeline(
-  item,
-  eventsOverride = null
-) {
-  let value =
-    clampConfidence(
-      Number(
-        item.initialConfidence ?? 50
-      )
-    );
+function moveConfidenceEvent(item, fromId, toId, after) {
+  const from = item.confidenceEvents.findIndex(event => event.id === fromId);
+  if (from < 0) return false;
 
-  const events =
-    [
-      ...(
-        eventsOverride ??
-        item.confidenceEvents ??
-        []
-      )
-    ].sort((a, b) => {
-      const dateDiff =
-        new Date(a.date) -
-        new Date(b.date);
+  const [moved] = item.confidenceEvents.splice(from, 1);
+  let to = item.confidenceEvents.findIndex(event => event.id === toId);
 
-      if (dateDiff !== 0) {
-        return dateDiff;
-      }
+  if (to < 0) {
+    item.confidenceEvents.splice(from, 0, moved);
+    return false;
+  }
 
-      const createdDiff =
-        new Date(a.createdAt) -
-        new Date(b.createdAt);
+  if (after) to++;
+  item.confidenceEvents.splice(to, 0, moved);
+  updateConfidenceOrder(item);
+  return true;
+}
+// 按当前消息顺序从初始可信度重新计算
+function calculateConfidenceTimeline(item, eventsOverride = null) {
+  let value = clampConfidence(
+    Number(item.initialConfidence ?? 50)
+  );
 
-      if (createdDiff !== 0) {
-        return createdDiff;
-      }
-
-      return String(a.id).localeCompare(
-        String(b.id)
-      );
-    });
+  const events = [
+    ...(eventsOverride ?? item.confidenceEvents ?? [])
+  ].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   const rows = [];
 
   events.forEach(event => {
-    const calc =
-      calculateConfidenceEvent(
-        value,
-        event
-      );
+    const calc = calculateConfidenceEvent(value, event);
 
     rows.push({
       event,
@@ -2184,19 +2201,13 @@ function calculateConfidenceTimeline(
   });
 
   return {
-    initial:
-      clampConfidence(
-        Number(
-          item.initialConfidence ?? 50
-        )
-      ),
-
+    initial: clampConfidence(
+      Number(item.initialConfidence ?? 50)
+    ),
     current: value,
-
     rows
   };
 }
-
 function getConfidence(item) {
   return calculateConfidenceTimeline(item).current;
 }
@@ -2217,7 +2228,19 @@ function loadActiveTarget() {
   const saved = localStorage.getItem("countdown_active_target");
   if (!saved) return;
 
-  const index = targets.findIndex(item => item.date.toISOString() === saved);
+  let index = targets.findIndex(
+    item => item.id === saved
+  );
+
+  // 兼容旧版用日期保存当前项目
+  if (index < 0) {
+    index = targets.findIndex(
+      item =>
+        item.date &&
+        item.date.toISOString() === saved
+    );
+  }
+
   if (index >= 0) {
     activeIndex = index;
   }
@@ -2225,6 +2248,8 @@ function loadActiveTarget() {
   let editingIndex = null;
   let confidenceTargetId = null;
 let editingConfidenceEventId = null;
+let draggingTargetId = null;
+let draggingEventId = null;
   let selectedDifficultyDateKey = null;
   let selectedDifficultyDateInfo = null;
 let progressDecimalPlaces = 2;
@@ -2475,8 +2500,12 @@ function elapsedParts(targetDate) {
 btn.addEventListener("click", () => {
   activeIndex = index;
   saveActiveTarget();
-  visibleYear = item.date.getFullYear();
-  visibleMonth = item.date.getMonth();
+
+  if (item.hasDate && item.date) {
+    visibleYear = item.date.getFullYear();
+    visibleMonth = item.date.getMonth();
+  }
+
   renderAll();
 });
 
@@ -2505,6 +2534,38 @@ btn.addEventListener("click", () => {
       activeIndex = 0;
     }
 const target = targets[activeIndex];
+if (!target.hasDate || !target.date) {
+  countTitle.textContent =
+    `「${target.name}」没有日期`;
+
+  daysEl.textContent = "--";
+  hoursEl.textContent = "--";
+  minutesEl.textContent = "--";
+  secondsEl.textContent = "--";
+
+  progressBar.style.width = "0%";
+  progressText.textContent = "没有日期";
+  quote.textContent = target.quote;
+
+  if (target.confidenceEnabled) {
+    const confidence = getConfidence(target);
+
+    confidenceBox.style.display = "";
+    confidenceText.textContent =
+      confidence.toFixed(confidenceDecimalPlaces) + "%";
+
+    confidenceText.style.color =
+      getConfidenceColor(confidence);
+
+    confidenceMarker.style.left =
+      confidence + "%";
+  } else {
+    confidenceBox.style.display = "none";
+  }
+
+  renderMilestones();
+  return;
+}
 const left = diffParts(target.date);
 
 const targetKey = target.date.toISOString();
@@ -2554,16 +2615,48 @@ confidenceMarker.style.left =
 }
     renderMilestones();
   }
+// ===== 项目拖动排序 =====
+function moveTarget(fromId, toId, after) {
+  const from =
+    targets.findIndex(
+      item => item.id === fromId
+    );
 
+  if (from < 0) return false;
+
+  const [moved] =
+    targets.splice(from, 1);
+
+  let to =
+    targets.findIndex(
+      item => item.id === toId
+    );
+
+  if (to < 0) {
+    targets.splice(from, 0, moved);
+    return false;
+  }
+
+  if (after) {
+    to++;
+  }
+
+  targets.splice(to, 0, moved);
+  return true;
+}
   function renderMilestones() {
     milestones.innerHTML = "";
 
     targets.forEach((item, index) => {
-      const left = diffParts(item.date);
+      const left =
+  item.hasDate
+    ? diffParts(item.date)
+    : null;
 
       const row = document.createElement("div");
       row.className = "milestone";
-
+row.draggable = true;
+row.dataset.id = item.id;
       const info = document.createElement("div");
 
       const title = document.createElement("strong");
@@ -2571,33 +2664,50 @@ confidenceMarker.style.left =
 
       const targetLine = document.createElement("div");
       targetLine.className = "mini-time";
-      targetLine.textContent = `目标：${formatDate(item.date)}`;
+      targetLine.textContent =
+  item.hasDate
+    ? `目标：${formatDate(item.date)}`
+    : "目标：未知";
 
       const startLine = document.createElement("div");
       startLine.className = "mini-time";
       startLine.textContent = `开始日期：${formatDate(item.start)}`;
+const diffLine = document.createElement("div");
+diffLine.className = "mini-time";
 
-      const key = dateKeyFromDate(item.date);
+const holidayLine = document.createElement("div");
+holidayLine.className = "mini-time";
 
-      const diffLine = document.createElement("div");
-      diffLine.className = "mini-time";
-      diffLine.textContent = difficulties[key]
-        ? `难度：${difficulties[key].replace("SPLUS", "S+")}`
-        : "难度：未评价";
+if (item.hasDate) {
+  const key = dateKeyFromDate(item.date);
 
-      const holidayLine = document.createElement("div");
-      holidayLine.className = "mini-time";
+  diffLine.textContent = difficulties[key]
+    ? `难度：${difficulties[key].replace("SPLUS", "S+")}`
+    : "难度：未评价";
 
-      const targetYear = item.date.getFullYear();
-      const targetMonth = item.date.getMonth();
-      const targetDay = item.date.getDate();
+  const targetYear = item.date.getFullYear();
+  const targetMonth = item.date.getMonth();
+  const targetDay = item.date.getDate();
 
-      if (isHoliday(targetYear, targetMonth, targetDay)) {
-        const reason = getAutoHolidayReason(targetYear, targetMonth, targetDay);
-        holidayLine.textContent = reason ? `放假：是（${reason}）` : "放假：是";
-      } else {
-        holidayLine.textContent = "放假：否";
-      }
+  if (isHoliday(targetYear, targetMonth, targetDay)) {
+    const reason =
+      getAutoHolidayReason(
+        targetYear,
+        targetMonth,
+        targetDay
+      );
+
+    holidayLine.textContent =
+      reason
+        ? `放假：是（${reason}）`
+        : "放假：是";
+  } else {
+    holidayLine.textContent = "放假：否";
+  }
+} else {
+  diffLine.textContent = "难度：—";
+  holidayLine.textContent = "放假：—";
+}
 const confidenceLine =
   document.createElement("div");
 
@@ -2621,7 +2731,9 @@ if (item.confidenceEnabled) {
 const status = document.createElement("div");
 status.className = "status-pill";
 
-if (left.over) {
+if (!item.hasDate) {
+  status.textContent = "没有日期";
+} else if (left.over) {
   const key = item.date.toISOString();
   const showElapsed = elapsedTargets.has(key);
 
@@ -2677,12 +2789,77 @@ if (left.over) {
 
       row.appendChild(info);
       row.appendChild(right);
+row.addEventListener("dragstart", (e) => {
+  if (e.target.closest("button")) {
+    e.preventDefault();
+    return;
+  }
 
+  draggingTargetId = item.id;
+  row.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+});
+
+row.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+});
+
+row.addEventListener("drop", (e) => {
+  e.preventDefault();
+
+  if (
+    !draggingTargetId ||
+    draggingTargetId === item.id
+  ) {
+    return;
+  }
+
+  // 记住当前正在看的项目，而不是记住数组位置
+  const activeId =
+    targets[activeIndex]?.id;
+
+  const rect =
+    row.getBoundingClientRect();
+
+  const after =
+    e.clientY >
+    rect.top + rect.height / 2;
+
+  if (
+    moveTarget(
+      draggingTargetId,
+      item.id,
+      after
+    )
+  ) {
+    activeIndex =
+      targets.findIndex(
+        target =>
+          target.id === activeId
+      );
+
+    if (activeIndex < 0) {
+      activeIndex = 0;
+    }
+
+    saveActiveTarget();
+    saveTargets();
+    renderAll();
+  }
+});
+
+row.addEventListener("dragend", () => {
+  draggingTargetId = null;
+  row.classList.remove("dragging");
+});
 row.addEventListener("click", () => {
   activeIndex = index;
   saveActiveTarget();
-  visibleYear = item.date.getFullYear();
-  visibleMonth = item.date.getMonth();
+  if (item.hasDate) {
+    visibleYear = item.date.getFullYear();
+    visibleMonth = item.date.getMonth();
+  }
   renderAll();
 });
 
@@ -2758,11 +2935,13 @@ row.addEventListener("click", () => {
         el.classList.add("today");
       }
 
-      const eventsOnThisDay = targets.filter(item =>
-        item.date.getFullYear() === visibleYear &&
-        item.date.getMonth() === visibleMonth &&
-        item.date.getDate() === d
-      );
+const eventsOnThisDay = targets.filter(item =>
+  item.hasDate &&
+  item.date &&
+  item.date.getFullYear() === visibleYear &&
+  item.date.getMonth() === visibleMonth &&
+  item.date.getDate() === d
+);
 
       if (eventsOnThisDay.length > 0) {
         el.classList.add("has-event");
@@ -2781,9 +2960,11 @@ row.addEventListener("click", () => {
 
       const activeTarget = targets[activeIndex];
 
-      if (
-        activeTarget &&
-        activeTarget.date.getFullYear() === visibleYear &&
+if (
+  activeTarget &&
+  activeTarget.hasDate &&
+  activeTarget.date &&
+  activeTarget.date.getFullYear() === visibleYear &&
         activeTarget.date.getMonth() === visibleMonth &&
         activeTarget.date.getDate() === d
       ) {
@@ -2938,13 +3119,10 @@ function renderConfidenceModal() {
   result.rows.forEach(row => {
     const event =
       row.event;
-
-    const card =
-      document.createElement("div");
-
-    card.className =
-      "confidence-event-card";
-
+const card = document.createElement("div");
+card.className = "confidence-event-card";
+card.draggable = true;
+card.dataset.id = event.id;
     if (event.enabled === false) {
       card.classList.add("paused");
     }
@@ -3134,7 +3312,51 @@ if (
     card.appendChild(meta);
     card.appendChild(change);
     card.appendChild(actions);
+card.addEventListener("dragstart", e => {
+  if (e.target.closest("button")) {
+    e.preventDefault();
+    return;
+  }
 
+  draggingEventId = event.id;
+  card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+});
+
+card.addEventListener("dragover", e => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+});
+
+card.addEventListener("drop", e => {
+  e.preventDefault();
+
+  if (!draggingEventId || draggingEventId === event.id) return;
+
+  const rect = card.getBoundingClientRect();
+  const after = e.clientY > rect.top + rect.height / 2;
+
+  if (
+    moveConfidenceEvent(
+      item,
+      draggingEventId,
+      event.id,
+      after
+    )
+  ) {
+    draggingEventId = null;
+    saveTargets();
+
+    // 顺序变化以后立刻重新计算
+    renderAll();
+    renderConfidenceModal();
+  }
+});
+
+card.addEventListener("dragend", () => {
+  draggingEventId = null;
+  card.classList.remove("dragging");
+});
     history.appendChild(card);
   });
 }
@@ -3342,14 +3564,19 @@ function readConfidenceEventDraft() {
       ).value,
 
     enabled:
-      oldEvent
-        ? oldEvent.enabled !== false
-        : true,
+  oldEvent
+    ? oldEvent.enabled !== false
+    : true,
 
-    createdAt:
-      oldEvent
-        ? oldEvent.createdAt
-        : new Date().toISOString()
+order:
+  oldEvent
+    ? oldEvent.order
+    : item.confidenceEvents.length,
+
+createdAt:
+  oldEvent
+    ? oldEvent.createdAt
+    : new Date().toISOString()
   };
 }
 function setConfidenceHint(element, text, type) {
@@ -3707,13 +3934,11 @@ function saveConfidenceEvent() {
       draft
     );
   }
+updateConfidenceOrder(item);
 
   saveTargets();
-
   renderAll();
-
   closeConfidenceEventModal();
-
   renderConfidenceModal();
 }
 
@@ -3767,19 +3992,17 @@ function deleteConfidenceEvent(eventId) {
       value =>
         value.id !== eventId
     );
-
+updateConfidenceOrder(item);
   saveTargets();
-
   renderAll();
-
   renderConfidenceModal();
 }
 function openAddProjectModal() {
   document.getElementById("addName").value = "";
   document.getElementById("addDate").value = "";
+  document.getElementById("addHasDate").checked = true;
   document.getElementById("addStart").value =
     toDateTimeLocalValue(new Date());
-
   document.getElementById("addQuote").value = "";
   document.getElementById("addInitialConfidence").value = "50";
   document.getElementById("addConfidenceEnabled").checked = true;
@@ -3801,7 +4024,8 @@ function addCustom() {
 
   const dateValue =
     document.getElementById("addDate").value;
-
+const hasDate =
+  document.getElementById("addHasDate").checked;
   const startValue =
     document.getElementById("addStart").value;
 
@@ -3816,10 +4040,15 @@ function addCustom() {
   const confidenceEnabled =
     document.getElementById("addConfidenceEnabled").checked;
 
-  if (!name || !dateValue || !startValue) {
-    alert("名字、目标日期、开始日期都要填。");
-    return;
-  }
+if (!name || !startValue) {
+  alert("名字、开始日期都要填。");
+  return;
+}
+
+if (hasDate && !dateValue) {
+  alert("请选择目标日期。");
+  return;
+}
 
   if (
     !Number.isFinite(confidenceValue) ||
@@ -3830,13 +4059,17 @@ function addCustom() {
     return;
   }
 
-  const targetDate = new Date(dateValue);
+const targetDate =
+  dateValue
+    ? new Date(dateValue)
+    : null;
   const startDate = new Date(startValue);
 
-  targets.push({
-    id: makeTargetId(),
-    name,
-    date: targetDate,
+targets.push({
+  id: makeTargetId(),
+  name,
+  hasDate,
+  date: targetDate,
     start: startDate,
     quote:
       quoteValue ||
@@ -3848,8 +4081,10 @@ function addCustom() {
   });
   activeIndex = targets.length - 1;
   saveActiveTarget();
+if (hasDate) {
   visibleYear = targetDate.getFullYear();
   visibleMonth = targetDate.getMonth();
+}
   saveTargets();
   closeAddProjectModal();
   renderAll();
@@ -3859,7 +4094,14 @@ function addCustom() {
     const item = targets[index];
 
     document.getElementById("editName").value = item.name;
-    document.getElementById("editDate").value = toDateTimeLocalValue(item.date);
+    document.getElementById("editHasDate").checked =
+  item.hasDate !== false;
+
+document.getElementById("editDate").value =
+  item.date
+    ? toDateTimeLocalValue(item.date)
+    : "";
+
     document.getElementById("editStart").value = toDateTimeLocalValue(item.start);
     document.getElementById("editQuote").value = item.quote;
 document.getElementById("editInitialConfidence").value =
@@ -3880,13 +4122,20 @@ document.getElementById("editConfidenceEnabled").checked =
 
     const name = document.getElementById("editName").value.trim();
     const dateValue = document.getElementById("editDate").value;
+    const hasDate =
+  document.getElementById("editHasDate").checked;
     const startValue = document.getElementById("editStart").value;
     const quoteValue = document.getElementById("editQuote").value.trim();
 
-    if (!name || !dateValue || !startValue) {
-      alert("名字、目标日期、开始日期都要填。");
-      return;
-    }
+if (!name || !startValue) {
+  alert("名字、开始日期都要填。");
+  return;
+}
+
+if (hasDate && !dateValue) {
+  alert("请选择目标日期。");
+  return;
+}
 
 const initialConfidence =
   Number(document.getElementById("editInitialConfidence").value);
@@ -3903,9 +4152,12 @@ if (
 targets[editingIndex] = {
   ...targets[editingIndex],
 
-  name,
-  date: new Date(dateValue),
-  start: new Date(startValue),
+name,
+hasDate,
+date: dateValue
+  ? new Date(dateValue)
+  : targets[editingIndex].date,
+start: new Date(startValue),
   quote: quoteValue || "继续坚持。",
 
   confidenceEnabled:
@@ -3915,8 +4167,10 @@ targets[editingIndex] = {
 };
 
     activeIndex = editingIndex;
-    visibleYear = targets[activeIndex].date.getFullYear();
-    visibleMonth = targets[activeIndex].date.getMonth();
+if (targets[activeIndex].hasDate) {
+  visibleYear = targets[activeIndex].date.getFullYear();
+  visibleMonth = targets[activeIndex].date.getMonth();
+}
 
     saveTargets();
     closeEditModal();
@@ -4091,13 +4345,23 @@ function applyOnlineData(data) {
   difficulties = data.difficulties || {};
   manualHolidays = data.manualHolidays || {};
 
-  if (targets.length > 0) {
-    activeIndex = 0;
-    visibleYear = targets[0].date.getFullYear();
-    visibleMonth = targets[0].date.getMonth();
+if (targets.length > 0) {
+  activeIndex = 0;
+  loadActiveTarget();
+
+  const active = targets[activeIndex];
+  const calTarget =
+    active && active.hasDate && active.date
+      ? active
+      : targets.find(item => item.hasDate && item.date);
+
+  if (calTarget) {
+    visibleYear = calTarget.date.getFullYear();
+    visibleMonth = calTarget.date.getMonth();
   }
-loadActiveTarget();
-  renderAll();
+}
+
+renderAll();
 }
 /*
 async function loadOnlineData() {
@@ -4209,7 +4473,11 @@ targets: targets.map(item => ({
   id: item.id,
 
   name: item.name,
-  date: item.date.toISOString(),
+  hasDate: item.hasDate,
+date:
+  item.date
+    ? item.date.toISOString()
+    : null,
   start: item.start.toISOString(),
   quote: item.quote,
 
