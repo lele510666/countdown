@@ -2036,27 +2036,248 @@ function loadElapsedTargets() {
   }
 }
 const elapsedTargets = loadElapsedTargets();
-function saveElapsedTargets() {
+let cloudPreferencesReady = false;
+let lastActivePreference = null;
+let pendingPreferences = {};
+let preferenceSaveBusy = false;
+let preferenceSaveTimer = null;
+let nextPreferenceSaveAt = 0;
+let preferenceFailures = 0;
+
+function readLocalPreference(key) {
   try {
-    localStorage.setItem(
-      ELAPSED_TARGETS_STORAGE_KEY,
-      JSON.stringify([...elapsedTargets])
-    );
-  } catch (error) {
-    console.warn(" ", error);
+    return localStorage.getItem(key);
+  } catch {
+    return null;
   }
 }
-function saveActiveTarget() {
-  if (
-    !targets[activeIndex] ||
-    targets[activeIndex].collapsed === true
-  ) return;
-  localStorage.setItem(
-    "countdown_active_target",
-    targets[activeIndex].id
-  );
+
+function cachePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    console.warn("本地偏好缓存失败", error);
+  }
 }
 
+function queuePreferenceSave(changes) {
+  if (!cloudPreferencesReady) return;
+
+  Object.assign(pendingPreferences, changes);
+  preferenceFailures = 0;
+  schedulePreferenceSave();
+}
+
+function schedulePreferenceSave() {
+  if (
+    preferenceSaveBusy ||
+    preferenceSaveTimer !== null ||
+    Object.keys(pendingPreferences).length === 0
+  ) return;
+
+  const delay = Math.max(
+    0, nextPreferenceSaveAt - Date.now()
+  );
+
+  if (delay === 0) {
+    flushPreferences();
+  } else {
+    preferenceSaveTimer = setTimeout(() => {
+      preferenceSaveTimer = null;
+      flushPreferences();
+    }, delay);
+  }
+}
+
+async function flushPreferences() {
+  if (
+    !cloudPreferencesReady ||
+    preferenceSaveBusy ||
+    Object.keys(pendingPreferences).length === 0
+  ) return;
+
+  preferenceSaveBusy = true;
+
+  const batch = pendingPreferences;
+  pendingPreferences = {};
+
+  try {
+    const res = await fetch("/api/preferences", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(batch),
+      keepalive: true
+    });
+
+    if (!res.ok) throw new Error("偏好保存失败");
+
+    preferenceFailures = 0;
+
+  } catch (error) {
+    pendingPreferences = {
+      ...batch,
+      ...pendingPreferences
+    };
+
+    preferenceFailures++;
+
+    if (preferenceFailures >= 3) {
+      alert(
+        "显示偏好未能同步到云端，当前设备仍保留本地记录。"
+      );
+    }
+
+  } finally {
+    nextPreferenceSaveAt = Date.now() + 1200;
+    preferenceSaveBusy = false;
+
+    if (preferenceFailures < 3) {
+      schedulePreferenceSave();
+    }
+  }
+}
+
+function saveElapsedTargets() {
+  const ids = [...elapsedTargets].map(String);
+
+  cachePreference(
+    ELAPSED_TARGETS_STORAGE_KEY,
+    JSON.stringify(ids)
+  );
+
+  queuePreferenceSave({
+    elapsedTargetIds: ids
+  });
+}
+
+function saveActiveTarget() {
+  const item = targets[activeIndex];
+
+  if (!item || item.collapsed === true) return;
+
+  const id = String(item.id);
+
+  cachePreference("countdown_active_target", id);
+
+  if (
+    cloudPreferencesReady &&
+    id !== lastActivePreference
+  ) {
+    lastActivePreference = id;
+
+    queuePreferenceSave({
+      activeTargetId: id
+    });
+  }
+}
+
+async function loadCloudPreferences() {
+  if (
+    !onlineLoaded ||
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1"
+  ) return;
+
+  try {
+    const res = await fetch("/api/preferences", {
+      cache: "no-store"
+    });
+
+    if (!res.ok) {
+      throw new Error("读取偏好失败");
+    }
+
+    const prefs = await res.json();
+    const migrate = {};
+
+    if (Array.isArray(prefs.elapsedTargetIds)) {
+      elapsedTargets.clear();
+
+      prefs.elapsedTargetIds.forEach(id => {
+        if (typeof id === "string") {
+          elapsedTargets.add(id);
+        }
+      });
+
+      cachePreference(
+        ELAPSED_TARGETS_STORAGE_KEY,
+        JSON.stringify([...elapsedTargets])
+      );
+
+    } else if (
+      readLocalPreference(
+        ELAPSED_TARGETS_STORAGE_KEY
+      ) !== null
+    ) {
+      migrate.elapsedTargetIds =
+        [...elapsedTargets].map(String);
+    }
+
+    if (typeof prefs.activeTargetId === "string") {
+      lastActivePreference = prefs.activeTargetId;
+
+      activeIndex = targets.findIndex(
+        item =>
+          String(item.id) === prefs.activeTargetId &&
+          item.collapsed !== true
+      );
+
+      ensureVisibleActiveTarget();
+
+    } else {
+      const saved = readLocalPreference(
+        "countdown_active_target"
+      );
+
+      const item = targets[activeIndex];
+
+      if (
+        saved && item &&
+        item.collapsed !== true &&
+        (
+          String(item.id) === saved ||
+          item.date?.toISOString() === saved
+        )
+      ) {
+        lastActivePreference = String(item.id);
+        migrate.activeTargetId = lastActivePreference;
+      }
+    }
+
+    const active = targets[activeIndex];
+
+    if (active && active.collapsed !== true) {
+      cachePreference(
+        "countdown_active_target",
+        String(active.id)
+      );
+
+      if (active.hasDate && active.date) {
+        visibleYear = active.date.getFullYear();
+        visibleMonth = active.date.getMonth();
+      }
+    }
+
+    renderAll();
+
+    cloudPreferencesReady = true;
+
+    if (Object.keys(migrate).length > 0) {
+      queuePreferenceSave(migrate);
+    }
+
+  } catch (error) {
+    cloudPreferencesReady = false;
+
+    console.warn("读取云端偏好失败", error);
+
+    alert(
+      "云端显示偏好读取失败，暂时使用本地记录。"
+    );
+  }
+}
 // ===== 可信度系统：显示文字 =====
 
 const CONFIDENCE_DIRECTION_LABELS = {
@@ -5019,8 +5240,13 @@ if (isLocal) {
     }
   }
 
-  function renderAll() {
+function renderAll() {
     ensureVisibleActiveTarget();
+
+    if (cloudPreferencesReady) {
+      saveActiveTarget();
+    }
+
     renderTabs();
     renderCalendar();
     update();
@@ -5150,9 +5376,11 @@ document
     updateConfidenceEventNumbers
   );
 createPetals();
-loadOnlineData().finally(() => {
-  document.body.classList.remove("booting");
-});
+loadOnlineData()
+  .then(loadCloudPreferences)
+  .finally(() => {
+    document.body.classList.remove("booting");
+  });
 
 setInterval(update, 1000);
 </script>
