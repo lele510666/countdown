@@ -1027,6 +1027,105 @@ textarea {
       grid-template-columns: repeat(4, 1fr);
     }
   }
+  /* 折叠项目：悬浮菜单 */
+
+.folded-projects {
+  position: relative;
+  z-index: 8;
+}
+
+.folded-projects-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: #6e6488;
+}
+
+.folded-projects-toggle .fold-arrow {
+  font-size: 11px;
+  transition: transform .18s;
+}
+
+.folded-projects-toggle[aria-expanded="true"] .fold-arrow {
+  transform: rotate(180deg);
+}
+
+.folded-projects-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 290px;
+  max-width: calc(100vw - 32px);
+  max-height: min(320px, 50vh);
+  overflow: auto;
+  padding: 7px;
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 19px;
+  background: rgba(255,255,255,.98);
+  box-shadow: 0 14px 42px rgba(71,61,120,.20);
+}
+
+.folded-projects-menu[hidden] {
+  display: none;
+}
+
+.folded-project-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+  color: #473f64;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+
+.folded-project-row:hover,
+.folded-project-row:focus-visible {
+  background: #f0edff;
+}
+
+.folded-project-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.folded-project-restore {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #5b52d6;
+}
+
+.folded-projects-empty {
+  padding: 14px 10px;
+  color: #827b96;
+  text-align: center;
+  font-size: 13px;
+}
+
+.small-btn.fold {
+  color: #74648b;
+  white-space: nowrap;
+}
+
+.action-row {
+  flex-wrap: wrap;
+}
+
+.small-btn.fold:disabled,
+.folded-project-row:disabled {
+  opacity: .5;
+  cursor: wait;
+}
 </style>
 </head>
 
@@ -2068,8 +2167,9 @@ function normalizeTarget(item, index = 0) {
       item.id ||
       `legacy_${item.date ? new Date(item.date).getTime() : Date.now()}_${index}`,
     name: item.name,
-    hasDate,
-    date: item.date ? new Date(item.date) : null,
+hasDate,
+collapsed: item.collapsed === true,
+date: item.date ? new Date(item.date) : null,
     start: new Date(item.start),
     quote: item.quote || "继续坚持。",
     confidenceEnabled: item.confidenceEnabled !== false,
@@ -2515,7 +2615,7 @@ function elapsedParts(targetDate) {
 
   return { days, hours, minutes, seconds };
 }
-  function renderTabs() {
+  /*function renderTabs() {
     tabs.innerHTML = "";
 
     targets.forEach((item, index) => {
@@ -2538,8 +2638,259 @@ btn.addEventListener("click", () => {
       tabs.appendChild(btn);
     });
   }
+*/
+// ===== 项目折叠与恢复 =====
 
-  function update() {
+let foldedSavePending = false;
+
+function selectVisibleTarget(index) {
+  const item = targets[index];
+
+  if (!item || item.collapsed === true) return;
+
+  activeIndex = index;
+  saveActiveTarget();
+
+  if (item.hasDate && item.date) {
+    visibleYear = item.date.getFullYear();
+    visibleMonth = item.date.getMonth();
+  }
+}
+
+function ensureVisibleActiveTarget() {
+  if (
+    targets[activeIndex] &&
+    targets[activeIndex].collapsed !== true
+  ) {
+    return;
+  }
+
+  const next = targets.findIndex(
+    (item, index) =>
+      index >= activeIndex &&
+      item.collapsed !== true
+  );
+
+  activeIndex = next >= 0
+    ? next
+    : targets.findIndex(
+        item => item.collapsed !== true
+      );
+}
+
+async function setTargetCollapsed(id, collapsed) {
+  if (foldedSavePending) return;
+
+  if (!onlineLoaded) {
+    alert("数据尚未加载完成，请刷新后重试。");
+    return;
+  }
+
+  const index = targets.findIndex(
+    item => item.id === id
+  );
+
+  if (index < 0) return;
+
+  const item = targets[index];
+  const before = item.collapsed === true;
+
+  if (before === collapsed) return;
+
+  foldedSavePending = true;
+  item.collapsed = collapsed;
+
+  if (!collapsed) {
+    selectVisibleTarget(index);
+  } else if (activeIndex === index) {
+    ensureVisibleActiveTarget();
+    selectVisibleTarget(activeIndex);
+  }
+
+  renderAll();
+
+  try {
+    const ok = await saveOnlineData();
+
+    if (ok !== true) {
+      item.collapsed = before;
+    }
+  } catch (error) {
+    item.collapsed = before;
+
+    console.error("折叠状态保存失败：", error);
+
+    alert("折叠状态未能保存，请检查网络后重试。");
+  } finally {
+    foldedSavePending = false;
+    ensureVisibleActiveTarget();
+    saveActiveTarget();
+    renderAll();
+  }
+}
+
+function closeFoldedProjectsMenu(returnFocus = false) {
+  const menu = document.getElementById(
+    "foldedProjectsMenu"
+  );
+
+  const trigger = document.getElementById(
+    "foldedProjectsToggle"
+  );
+
+  if (!menu || !trigger || menu.hidden) return;
+
+  menu.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+
+  if (returnFocus) trigger.focus();
+}
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".folded-projects")) {
+    closeFoldedProjectsMenu();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeFoldedProjectsMenu(true);
+  }
+});
+
+window.addEventListener("resize", () => {
+  closeFoldedProjectsMenu();
+});
+
+function renderTabs() {
+  tabs.innerHTML = "";
+
+  targets.forEach((item, index) => {
+    if (item.collapsed === true) return;
+
+    const btn = document.createElement("button");
+
+    btn.className =
+      "tab" + (index === activeIndex ? " active" : "");
+
+    btn.textContent = item.name;
+
+    btn.addEventListener("click", () => {
+      selectVisibleTarget(index);
+      renderAll();
+    });
+
+    tabs.appendChild(btn);
+  });
+
+  if (targets.length === 0) return;
+
+  const folded = targets.filter(
+    item => item.collapsed === true
+  );
+
+  const box = document.createElement("div");
+  box.className = "folded-projects";
+
+  const trigger = document.createElement("button");
+
+  trigger.id = "foldedProjectsToggle";
+  trigger.className = "tab folded-projects-toggle";
+  trigger.type = "button";
+
+  trigger.setAttribute("aria-expanded", "false");
+
+  trigger.setAttribute(
+    "aria-controls",
+    "foldedProjectsMenu"
+  );
+
+  trigger.append(
+    document.createTextNode(
+      `折叠项目 ${folded.length}`
+    )
+  );
+
+  const arrow = document.createElement("span");
+
+  arrow.className = "fold-arrow";
+  arrow.textContent = "▼";
+
+  arrow.setAttribute("aria-hidden", "true");
+
+  trigger.appendChild(arrow);
+
+  const menu = document.createElement("div");
+
+  menu.id = "foldedProjectsMenu";
+  menu.className = "folded-projects-menu";
+  menu.hidden = true;
+
+  if (folded.length === 0) {
+    const empty = document.createElement("div");
+
+    empty.className = "folded-projects-empty";
+    empty.textContent = "暂无折叠项目";
+
+    menu.appendChild(empty);
+  }
+
+  folded.forEach(item => {
+    const row = document.createElement("button");
+
+    row.type = "button";
+    row.className = "folded-project-row";
+    row.disabled = foldedSavePending;
+
+    const name = document.createElement("span");
+
+    name.className = "folded-project-name";
+    name.textContent = item.name;
+
+    const restore = document.createElement("span");
+
+    restore.className = "folded-project-restore";
+    restore.textContent = "恢复显示";
+
+    row.append(name, restore);
+
+    row.addEventListener("click", () => {
+      setTargetCollapsed(item.id, false);
+    });
+
+    menu.appendChild(row);
+  });
+
+  trigger.addEventListener("click", () => {
+    if (!menu.hidden) {
+      closeFoldedProjectsMenu();
+      return;
+    }
+
+    menu.style.right = "0px";
+    menu.hidden = false;
+
+    trigger.setAttribute(
+      "aria-expanded",
+      "true"
+    );
+
+    const rect = menu.getBoundingClientRect();
+
+    if (rect.left < 12) {
+      menu.style.right = `${rect.left - 12}px`;
+    } else if (
+      rect.right > window.innerWidth - 12
+    ) {
+      menu.style.right =
+        `${rect.right - window.innerWidth + 12}px`;
+    }
+  });
+
+  box.append(trigger, menu);
+  tabs.appendChild(box);
+}
+  /*function update() {
     if (targets.length === 0) {
       countTitle.textContent = "还没有倒计时项目";
       daysEl.textContent = "0";
@@ -2559,7 +2910,32 @@ btn.addEventListener("click", () => {
     if (activeIndex < 0 || activeIndex >= targets.length) {
       activeIndex = 0;
     }
-const target = targets[activeIndex];
+const target = targets[activeIndex];*/
+function update() {
+  ensureVisibleActiveTarget();
+
+  const target = targets[activeIndex];
+
+  if (!target) {
+    countTitle.textContent = targets.length
+      ? "当前没有显示的项目"
+      : "还没有倒计时项目";
+
+    const empty = targets.length ? "--" : "0";
+
+    daysEl.textContent = empty;
+    hoursEl.textContent = empty;
+    minutesEl.textContent = empty;
+    secondsEl.textContent = empty;
+
+    progressBar.style.width = "0%";
+    progressText.textContent = "0%";
+    confidenceBox.style.display = "none";
+    quote.textContent = "";
+    milestones.innerHTML = "";
+
+    return;
+  }
 if (!target.hasDate || !target.date) {
   countTitle.textContent =
     `「${target.name}」没有日期`;
@@ -2670,10 +3046,10 @@ function moveTarget(fromId, toId, after) {
   targets.splice(to, 0, moved);
   return true;
 }
-  function renderMilestones() {
+function renderMilestones() {
     milestones.innerHTML = "";
-
     targets.forEach((item, index) => {
+      if (item.collapsed === true) return;
       const left =
   item.hasDate
     ? diffParts(item.date)
@@ -2807,6 +3183,19 @@ if (!item.hasDate) {
         deleteTarget(index);
       });
 
+      const foldBtn = document.createElement("button");
+
+      foldBtn.className = "small-btn fold";
+      foldBtn.type = "button";
+      foldBtn.textContent = "折叠";
+      foldBtn.disabled = foldedSavePending;
+
+      foldBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        setTargetCollapsed(item.id, true);
+      });
+
+      actionRow.appendChild(foldBtn);
       actionRow.appendChild(editBtn);
       actionRow.appendChild(deleteBtn);
 
@@ -2962,6 +3351,7 @@ row.addEventListener("click", () => {
       }
 
 const eventsOnThisDay = targets.filter(item =>
+  item.collapsed !== true &&
   item.hasDate &&
   item.date &&
   item.date.getFullYear() === visibleYear &&
@@ -4092,9 +4482,10 @@ const targetDate =
   const startDate = new Date(startValue);
 
 targets.push({
-  id: makeTargetId(),
-  name,
-  hasDate,
+id: makeTargetId(),
+name,
+hasDate,
+collapsed: false,
   date: targetDate,
     start: startDate,
     quote:
@@ -4374,12 +4765,17 @@ function applyOnlineData(data) {
 if (targets.length > 0) {
   activeIndex = 0;
   loadActiveTarget();
-
+  ensureVisibleActiveTarget();
   const active = targets[activeIndex];
   const calTarget =
     active && active.hasDate && active.date
       ? active
-      : targets.find(item => item.hasDate && item.date);
+      : targets.find(
+    item =>
+      item.collapsed !== true &&
+      item.hasDate &&
+      item.date
+  );
 
   if (calTarget) {
     visibleYear = calTarget.date.getFullYear();
@@ -4498,8 +4894,9 @@ async function saveOnlineData() {
 targets: targets.map(item => ({
   id: item.id,
 
-  name: item.name,
-  hasDate: item.hasDate,
+name: item.name,
+hasDate: item.hasDate,
+collapsed: item.collapsed === true,
 date:
   item.date
     ? item.date.toISOString()
@@ -4525,7 +4922,7 @@ if (isLocal) {
     JSON.stringify(data)
   );
 
-  return;
+  return true;
 }
   const res = await fetch("/api/data", {
     method: "POST",
@@ -4537,7 +4934,10 @@ if (isLocal) {
 
   if (!res.ok) {
     alert("保存失败，服务器没连上。");
+    return false;
   }
+
+  return true;
 }
   function createPetals() {
     const box = document.getElementById("floating");
@@ -4554,6 +4954,7 @@ if (isLocal) {
   }
 
   function renderAll() {
+    ensureVisibleActiveTarget();
     renderTabs();
     renderCalendar();
     update();
