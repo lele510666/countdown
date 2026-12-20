@@ -1126,6 +1126,25 @@ textarea {
   opacity: .5;
   cursor: wait;
 }
+button.folded-project-name,
+button.folded-project-restore {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  padding: 4px 0;
+}
+
+button.folded-project-name {
+  flex: 1;
+  font-size: inherit;
+  color: inherit;
+}
+
+button.folded-project-restore:hover {
+  text-decoration: underline;
+}
 </style>
 </head>
 
@@ -2028,7 +2047,10 @@ function saveElapsedTargets() {
   }
 }
 function saveActiveTarget() {
-  if (!targets[activeIndex]) return;
+  if (
+    !targets[activeIndex] ||
+    targets[activeIndex].collapsed === true
+  ) return;
   localStorage.setItem(
     "countdown_active_target",
     targets[activeIndex].id
@@ -2642,14 +2664,32 @@ btn.addEventListener("click", () => {
 // ===== 项目折叠与恢复 =====
 
 let foldedSavePending = false;
+let temporaryTargetId = null;
+
+function isTargetVisible(item) {
+  return !!item && (
+    item.collapsed !== true ||
+    (
+      temporaryTargetId !== null &&
+      item.id === temporaryTargetId &&
+      targets[activeIndex]?.id === item.id
+    )
+  );
+}
 
 function selectVisibleTarget(index) {
   const item = targets[index];
 
-  if (!item || item.collapsed === true) return;
+  if (!item) return;
+
+  temporaryTargetId =
+    item.collapsed === true ? item.id : null;
 
   activeIndex = index;
-  saveActiveTarget();
+
+  if (item.collapsed !== true) {
+    saveActiveTarget();
+  }
 
   if (item.hasDate && item.date) {
     visibleYear = item.date.getFullYear();
@@ -2658,12 +2698,17 @@ function selectVisibleTarget(index) {
 }
 
 function ensureVisibleActiveTarget() {
+  const current = targets[activeIndex];
+
   if (
-    targets[activeIndex] &&
-    targets[activeIndex].collapsed !== true
+    !current ||
+    current.id !== temporaryTargetId ||
+    current.collapsed !== true
   ) {
-    return;
+    temporaryTargetId = null;
   }
+
+  if (isTargetVisible(current)) return;
 
   const next = targets.findIndex(
     (item, index) =>
@@ -2766,7 +2811,7 @@ function renderTabs() {
   tabs.innerHTML = "";
 
   targets.forEach((item, index) => {
-    if (item.collapsed === true) return;
+    if (!isTargetVisible(item)) return;
 
     const btn = document.createElement("button");
 
@@ -2836,30 +2881,41 @@ function renderTabs() {
   }
 
   folded.forEach(item => {
-    const row = document.createElement("button");
+  const row = document.createElement("div");
+  row.className = "folded-project-row";
 
-    row.type = "button";
-    row.className = "folded-project-row";
-    row.disabled = foldedSavePending;
+  const name = document.createElement("button");
+  name.type = "button";
+  name.className = "folded-project-name";
+  name.textContent = item.name;
+  name.disabled = foldedSavePending;
 
-    const name = document.createElement("span");
+  const restore = document.createElement("button");
+  restore.type = "button";
+  restore.className = "folded-project-restore";
+  restore.textContent = "恢复显示";
+  restore.disabled = foldedSavePending;
 
-    name.className = "folded-project-name";
-    name.textContent = item.name;
+  row.append(name, restore);
 
-    const restore = document.createElement("span");
+  row.addEventListener("click", () => {
+    if (foldedSavePending) return;
 
-    restore.className = "folded-project-restore";
-    restore.textContent = "恢复显示";
+    const index = targets.findIndex(
+      target => target.id === item.id
+    );
 
-    row.append(name, restore);
-
-    row.addEventListener("click", () => {
-      setTargetCollapsed(item.id, false);
-    });
-
-    menu.appendChild(row);
+    selectVisibleTarget(index);
+    renderAll();
   });
+
+  restore.addEventListener("click", event => {
+    event.stopPropagation();
+    setTargetCollapsed(item.id, false);
+  });
+
+  menu.appendChild(row);
+});
 
   trigger.addEventListener("click", () => {
     if (!menu.hidden) {
@@ -3049,7 +3105,7 @@ function moveTarget(fromId, toId, after) {
 function renderMilestones() {
     milestones.innerHTML = "";
     targets.forEach((item, index) => {
-      if (item.collapsed === true) return;
+      if (!isTargetVisible(item)) return;
       const left =
   item.hasDate
     ? diffParts(item.date)
@@ -3187,13 +3243,23 @@ if (!item.hasDate) {
 
       foldBtn.className = "small-btn fold";
       foldBtn.type = "button";
-      foldBtn.textContent = "折叠";
+      foldBtn.textContent =
+  item.collapsed === true ? "收起" : "折叠";
       foldBtn.disabled = foldedSavePending;
 
-      foldBtn.addEventListener("click", event => {
-        event.stopPropagation();
-        setTargetCollapsed(item.id, true);
-      });
+foldBtn.addEventListener("click", event => {
+  event.stopPropagation();
+
+  if (item.collapsed === true) {
+    temporaryTargetId = null;
+    ensureVisibleActiveTarget();
+    selectVisibleTarget(activeIndex);
+    renderAll();
+    return;
+  }
+
+  setTargetCollapsed(item.id, true);
+});
 
       actionRow.appendChild(foldBtn);
       actionRow.appendChild(editBtn);
@@ -3351,7 +3417,7 @@ row.addEventListener("click", () => {
       }
 
 const eventsOnThisDay = targets.filter(item =>
-  item.collapsed !== true &&
+  isTargetVisible(item) &&
   item.hasDate &&
   item.date &&
   item.date.getFullYear() === visibleYear &&
