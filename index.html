@@ -1905,7 +1905,29 @@ let manualHolidays = {};
 let onlineLoaded = false;
 
   let activeIndex = 0;
-  const elapsedTargets = new Set();
+
+const ELAPSED_TARGETS_STORAGE_KEY = "countdown_elapsed_targets_v1";
+function loadElapsedTargets() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(ELAPSED_TARGETS_STORAGE_KEY) || "[]"
+    );
+    return new Set(Array.isArray(saved) ? saved : []);
+  } catch {
+    return new Set();
+  }
+}
+const elapsedTargets = loadElapsedTargets();
+function saveElapsedTargets() {
+  try {
+    localStorage.setItem(
+      ELAPSED_TARGETS_STORAGE_KEY,
+      JSON.stringify([...elapsedTargets])
+    );
+  } catch (error) {
+    console.warn(" ", error);
+  }
+}
 function saveActiveTarget() {
   if (!targets[activeIndex]) return;
   localStorage.setItem(
@@ -2572,7 +2594,7 @@ if (!target.hasDate || !target.date) {
 }
 const left = diffParts(target.date);
 
-const targetKey = target.date.toISOString();
+const targetKey = String(target.id);
 const showElapsed = left.over && elapsedTargets.has(targetKey);
 const displayTime = showElapsed ? elapsedParts(target.date) : left;
 
@@ -2738,7 +2760,7 @@ status.className = "status-pill";
 if (!item.hasDate) {
   status.textContent = "没有日期";
 } else if (left.over) {
-  const key = item.date.toISOString();
+  const key = String(item.id);
   const showElapsed = elapsedTargets.has(key);
 
   if (showElapsed) {
@@ -2759,7 +2781,7 @@ if (!item.hasDate) {
     } else {
       elapsedTargets.add(key);
     }
-
+    saveElapsedTargets();
     renderAll();
   });
 } else {
